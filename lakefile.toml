@@ -1,0 +1,11 @@
+name = "stochastic-timescales"
+version = "0.1.0"
+defaultTargets = ["StochTimeScale"]
+
+[[require]]
+name = "TimeScales"
+git = "https://github.com/timescales-lean/TimeScales.git"
+rev = "v0.2.0"
+
+[[lean_lib]]
+name = "StochTimeScale"
