@@ -347,6 +347,193 @@ theorem hilgerCircle_local_exclusion
   refine ⟨hquad, hmM, ?_⟩
   exact hilgerCircle_local_exclusion_numerator hγ hγδ hδmax hz hz0 hd hεsmall hx
 
+private lemma local_quadratic_ratio_lower {m M q a b : ℝ}
+    (hm : 0 < m) (hM : 0 < M) (hmq : m ≤ q) (hqM : q ≤ M)
+    (hmM : m ≤ M) (hab : a ≤ b) (hb : 0 ≤ b) :
+    a / q ≥ a / m + ((m - M) / (m * M)) * b := by
+  have hq : 0 < q := lt_of_lt_of_le hm hmq
+  have hk : (m - M) / (m * M) ≤ 0 := by
+    apply div_nonpos_of_nonpos_of_nonneg
+    · exact sub_nonpos.mpr hmM
+    · exact mul_nonneg hm.le hM.le
+  by_cases ha : 0 ≤ a
+  · have hdiv : a / M ≤ a / q :=
+      (div_le_div_iff₀ hM hq).2 (mul_le_mul_of_nonneg_left hqM ha)
+    have hidentity :
+        a / M = a / m + ((m - M) / (m * M)) * a := by
+      field_simp [hm.ne', hM.ne']
+      ring
+    have hreplace : ((m - M) / (m * M)) * b ≤
+        ((m - M) / (m * M)) * a :=
+      mul_le_mul_of_nonpos_left hab hk
+    linarith
+  · have hdiv : a / m ≤ a / q :=
+      (div_le_div_iff₀ hm hq).2
+        (mul_le_mul_of_nonpos_left hmq (le_of_lt (lt_of_not_ge ha)))
+    have hcorrection : ((m - M) / (m * M)) * b ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg hk hb
+    linarith
+
+private lemma cylinder_real_local_lower_bound {T : TimeScale} {z : ℂ} {t γ μmin μmax : ℝ}
+    (hreg : T.IsRegressive (fun _ ↦ z)) (ht : t ∈ (T : Set ℝ))
+    (hμmin : 0 ≤ μmin) (hμminγ : μmin < γ) (hγ : 0 < γ)
+    (hγmax : γ < μmax)
+    (hμ : μmin ≤ T.μ t ∧ T.μ t ≤ μmax)
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hm : 0 < 1 - (z.re / ‖z‖) ^ 2) :
+    2 * (TimeScale.cylinder (T.μ t) z).re ≥
+      (2 * z.re + ‖z‖ ^ 2 * T.μ t) /
+          (1 - (z.re / ‖z‖) ^ 2) +
+        (((1 - (z.re / ‖z‖) ^ 2) - quadratic z μmax) /
+          ((1 - (z.re / ‖z‖) ^ 2) * quadratic z μmax)) *
+          (2 * z.re + ‖z‖ ^ 2 * μmax) := by
+  let m := 1 - (z.re / ‖z‖) ^ 2
+  let M := quadratic z μmax
+  let q := quadratic z (T.μ t)
+  let a := 2 * z.re + ‖z‖ ^ 2 * T.μ t
+  let b := 2 * z.re + ‖z‖ ^ 2 * μmax
+  let k := (m - M) / (m * M)
+  have hquadmax := quadratic_bounds hμmin
+    (le_of_lt (hμminγ.trans hγmax)) le_rfl hγ hz hμminγ hγmax
+  have hM : 0 < M := lt_of_lt_of_le hm hquadmax.1
+  have hmb : m ≤ M := hquadmax.1
+  have hqbounds : m ≤ q ∧ q ≤ M := by
+    simpa [m, M, q] using
+      quadratic_bounds hμmin hμ.1 hμ.2 hγ hz hμminγ hγmax
+  have hγcircle := (mem_hilgerCircle_iff hγ).mp hz
+  have hbEq : b = ‖z‖ ^ 2 * (μmax - γ) := by
+    dsimp [b]
+    nlinarith [hγcircle]
+  have hb : 0 ≤ b := by
+    rw [hbEq]
+    exact mul_nonneg (sq_nonneg ‖z‖)
+      (le_of_lt (sub_pos.mpr hγmax))
+  have hμprod := mul_le_mul_of_nonneg_left hμ.2 (sq_nonneg ‖z‖)
+  have hab : a ≤ b := by
+    dsimp [a, b]
+    nlinarith [hμprod]
+  have hratio :
+      a / q ≥ a / m + k * b := by
+    exact local_quadratic_ratio_lower hm hM hqbounds.1 hqbounds.2 hmb hab hb
+  by_cases hμzero : T.μ t = 0
+  · have hqzero : q = 1 := by simp [q, quadratic, hμzero]
+    have hazero : a = 2 * z.re := by simp [a, hμzero]
+    have hczero : (TimeScale.cylinder (T.μ t) z).re = z.re := by
+      simp [TimeScale.cylinder, hμzero]
+    rw [hqzero, hazero] at hratio
+    simpa [m, M, k, b, hczero, hμzero] using hratio
+  · have hμpos : 0 < T.μ t :=
+      lt_of_le_of_ne (T.mu_nonneg t) (Ne.symm hμzero)
+    have hne : 1 + (T.μ t : ℂ) * z ≠ 0 := by
+      simpa only [Complex.real_smul] using hreg.one_add_mu_smul_ne_zero ht
+    have hnormpos : 0 < ‖1 + (T.μ t : ℂ) * z‖ :=
+      norm_pos_iff.mpr hne
+    have hqpos : 0 < q := lt_of_lt_of_le hm hqbounds.1
+    have hqnorm :
+        q = ‖1 + (T.μ t : ℂ) * z‖ ^ 2 := by
+      simp [q, quadratic]
+    have hqexp : 1 + T.μ t * a = q := by
+      calc
+        1 + T.μ t * a =
+            1 + 2 * z.re * T.μ t + ‖z‖ ^ 2 * (T.μ t) ^ 2 := by
+              dsimp [a]
+              ring
+        _ = quadratic z (T.μ t) := (quadratic_eq z (T.μ t)).symm
+        _ = q := rfl
+    have hinv := log_growth_bound
+      (x := q⁻¹ - 1) (by have := inv_pos.mpr hqpos; linarith)
+    have hlog : 1 - q⁻¹ ≤ Real.log q := by
+      rw [show 1 + (q⁻¹ - 1) = q⁻¹ by ring, Real.log_inv] at hinv
+      linarith
+    have hlogmul : q - 1 ≤ q * Real.log q := by
+      have h := mul_le_mul_of_nonneg_left hlog hqpos.le
+      have hcancel : q * q⁻¹ = 1 := mul_inv_cancel₀ hqpos.ne'
+      nlinarith
+    have hlograte : a / q ≤ Real.log q / T.μ t := by
+      apply (div_le_div_iff₀ hqpos hμpos).2
+      nlinarith [hlogmul, hqexp]
+    have hlognorm :
+        Real.log q = 2 * Real.log ‖1 + (T.μ t : ℂ) * z‖ := by
+      rw [hqnorm, Real.log_pow]
+      norm_num
+    have hcyl :
+        (TimeScale.cylinder (T.μ t) z).re =
+          Real.log ‖1 + (T.μ t : ℂ) * z‖ / T.μ t := by
+      calc
+        _ = TimeScale.hilgerGrowthRate (T.μ t) z := rfl
+        _ = _ := TimeScale.hilgerGrowthRate_of_ne_zero hμzero z
+    have hraw :
+        a / q ≤ 2 * (TimeScale.cylinder (T.μ t) z).re := by
+      calc
+        a / q ≤ Real.log q / T.μ t := hlograte
+        _ = 2 * (TimeScale.cylinder (T.μ t) z).re := by
+          rw [hlognorm, hcyl]
+          ring
+    exact hratio.trans hraw
+
+private lemma deltaIntegral_cylinder_local_lower
+    {T : TimeScale} {t₀ u γ μmin μmax : ℝ} {z : ℂ}
+    (ht₀ : t₀ ∈ (T : Set ℝ)) (hu : u ∈ (T : Set ℝ)) (htu : t₀ ≤ u)
+    (hreg : T.IsRegressive (fun _ ↦ z))
+    (hμmin : 0 ≤ μmin) (hμminγ : μmin < γ) (hγ : 0 < γ)
+    (hγmax : γ < μmax)
+    (hμ : ∀ t ∈ (T : Set ℝ), μmin ≤ T.μ t ∧ T.μ t ≤ μmax)
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hm : 0 < 1 - (z.re / ‖z‖) ^ 2) :
+    let m := 1 - (z.re / ‖z‖) ^ 2
+    let M := quadratic z μmax
+    let b := 2 * z.re + ‖z‖ ^ 2 * μmax
+    2 * T.deltaIntegral (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ u ≥
+      (2 * z.re / m + ((m - M) / (m * M)) * b) * (u - t₀) +
+        (‖z‖ ^ 2 / m) * T.deltaIntegral T.μ t₀ u := by
+  dsimp only
+  let m := 1 - (z.re / ‖z‖) ^ 2
+  let M := quadratic z μmax
+  let b := 2 * z.re + ‖z‖ ^ 2 * μmax
+  let c := 2 * z.re / m + ((m - M) / (m * M)) * b
+  let d := ‖z‖ ^ 2 / m
+  have hcyl : T.IsRdContinuous
+      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) :=
+    (T.isRdContinuous_cylinder hreg.rdContinuous).comp_continuous
+      Complex.continuous_re
+  have hdouble : T.IsRdContinuous
+      (fun t ↦ 2 * (TimeScale.cylinder (T.μ t) z).re) :=
+    (isRdContinuous_const T _).mul hcyl
+  have hscale : T.IsRdContinuous (fun t ↦ d * T.μ t) :=
+    (isRdContinuous_const T _).mul T.isRdContinuous_mu
+  have hlinear : T.IsRdContinuous (fun t ↦ c + d * T.μ t) :=
+    (isRdContinuous_const T _).add hscale
+  have hmono := T.deltaIntegral_mono hlinear hdouble ht₀ hu htu (by
+    intro t ht
+    have hpoint := cylinder_real_local_lower_bound hreg ht.1 hμmin hμminγ hγ
+      hγmax (hμ t ht.1) hz hz0 hm
+    have hsplit :
+        (2 * z.re + ‖z‖ ^ 2 * T.μ t) /
+            (1 - (z.re / ‖z‖) ^ 2) =
+          2 * z.re / (1 - (z.re / ‖z‖) ^ 2) +
+            (‖z‖ ^ 2 / (1 - (z.re / ‖z‖) ^ 2)) * T.μ t := by
+      field_simp [hm.ne']
+    rw [hsplit] at hpoint
+    dsimp [c, d, m, M, b]
+    nlinarith [hpoint])
+  have hlinear_integral :
+      T.deltaIntegral (fun t ↦ c + d * T.μ t) t₀ u =
+        c * (u - t₀) + d * T.deltaIntegral T.μ t₀ u := by
+    rw [T.deltaIntegral_add (isRdContinuous_const T _) hscale ht₀ hu,
+      T.deltaIntegral_const ht₀ hu c,
+      T.deltaIntegral_const_mul d T.μ t₀ u]
+    simp only [smul_eq_mul]
+    ring
+  have hdouble_integral :
+      T.deltaIntegral
+        (fun t ↦ 2 * (TimeScale.cylinder (T.μ t) z).re) t₀ u =
+        2 * T.deltaIntegral
+          (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ u := by
+    exact T.deltaIntegral_const_mul 2
+      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ u
+  rw [hlinear_integral, hdouble_integral] at hmono
+  simpa [c, d, m, M, b] using hmono
+
 noncomputable def IsMeanStationary (T : TimeScale) (δ : ℝ) : Prop :=
   ∃ K : ℝ, 0 ≤ K ∧ ∀ u ∈ (T : Set ℝ), ∀ v ∈ (T : Set ℝ), u ≤ v →
     T.deltaIntegral (fun t ↦ T.μ t - δ) u v ≤ K
@@ -390,6 +577,256 @@ private lemma deltaIntegral_cylinder_le {T : TimeScale} {z : ℂ}
     ring
   rw [hsplit] at hmono
   exact hmono
+
+set_option linter.style.haveILetI false
+set_option maxHeartbeats 600000
+
+/-- Near a Hilger circle of curvature below the average graininess, the
+cylinder-integral growth has nonnegative limsup. Thus the local part of the
+osculating-circle argument lies outside the exponential-stability region. -/
+theorem not_mem_expStability_of_mem_hilgerCircle
+    {T : TimeScale} {t₀ γ δ μmin μmax ε : ℝ} {z : ℂ}
+    (ht₀ : t₀ ∈ (T : Set ℝ))
+    (hUnbounded : ∀ a : ℝ, ∃ t, t ∈ (T : Set ℝ) ∧ a ≤ t)
+    (hδ : δ = avgGraininess T t₀)
+    (hμ : ∀ t ∈ (T : Set ℝ), μmin ≤ T.μ t ∧ T.μ t ≤ μmax)
+    (hμmin : 0 ≤ μmin) (hμminγ : μmin < γ) (hγ : 0 < γ)
+    (hγδ : γ < δ) (hδmax : δ ≤ μmax)
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hd : 0 < 2 * μmax * (1 - δ / γ) +
+      (2 * μmax - γ) ^ 2 / (2 * γ))
+    (hεsmall : ε <
+      (δ / γ - 1) /
+        ((μmax / γ - 1) *
+          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))))
+    (hx : -ε < z.re)
+    (hreg : T.IsRegressive (fun _ ↦ z)) :
+    0 ≤ limsup (fun u : T ↦
+      T.deltaIntegral
+        (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+        ((u : ℝ) - t₀)) atTop ∧
+      z ∉ expStability T t₀ := by
+  letI : Nonempty T := ⟨⟨t₀, ht₀⟩⟩
+  have hγmax : γ < μmax := hγδ.trans_le hδmax
+  have hnormpos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  have hnorm := mem_hilgerCircle_norm_sq hγ hz
+  have hnormRe := congrArg (fun r : ℝ ↦ r * z.re) hnorm
+  have hratio : (z.re / ‖z‖) ^ 2 = -(z.re * γ) / 2 := by
+    field_simp [hnormpos.ne', hγ.ne']
+    field_simp [hγ.ne'] at hnormRe
+    nlinarith [hnormRe]
+  let m := 1 - (z.re / ‖z‖) ^ 2
+  let M := quadratic z μmax
+  let b := 2 * z.re + ‖z‖ ^ 2 * μmax
+  let k := (m - M) / (m * M)
+  let c := 2 * z.re / m + k * b
+  let d := ‖z‖ ^ 2 / m
+  let P := M * (2 * z.re + ‖z‖ ^ 2 * δ) + (m - M) * b
+  let η := P / (2 * M * ‖z‖ ^ 2)
+  let D := 2 * μmax * (1 - δ / γ) +
+    (2 * μmax - γ) ^ 2 / (2 * γ)
+  let q := μmax / γ - 1
+  have hDform : D = γ / 2 + 2 * μmax * (μmax - δ) / γ := by
+    dsimp [D]
+    field_simp [hγ.ne']
+    ring
+  have hDlower : γ / 2 ≤ D := by
+    rw [hDform]
+    have hμmaxpos : 0 < μmax := hγ.trans hγmax
+    have hterm : 0 ≤ 2 * μmax * (μmax - δ) / γ :=
+      div_nonneg (mul_nonneg (by positivity)
+        (sub_nonneg.mpr hδmax)) (le_of_lt hγ)
+    linarith
+  have hqpos : 0 < q := by
+    dsimp [q]
+    rw [sub_pos]
+    apply (lt_div_iff₀ hγ).2
+    change 1 * γ < μmax
+    nlinarith [hγmax]
+  have hpq : δ / γ - 1 ≤ q := by
+    dsimp [q]
+    have hdiv : δ / γ ≤ μmax / γ :=
+      (div_le_div_iff₀ hγ hγ).2
+        (mul_le_mul_of_nonneg_right hδmax hγ.le)
+    linarith
+  have hqD : q * γ ≤ 2 * q * D := by
+    have hmul := mul_le_mul_of_nonneg_left hDlower hqpos.le
+    nlinarith [hmul]
+  have hqbound : q ≤ (2 / γ) * (q * D) := by
+    rw [show (2 / γ) * (q * D) = (2 * q * D) / γ by ring]
+    exact (le_div_iff₀ hγ).2 (by simpa [mul_assoc] using hqD)
+  have hthreshold :
+      (δ / γ - 1) / (q * D) ≤ 2 / γ := by
+    apply (div_le_iff₀ (mul_pos hqpos hd)).2
+    exact hpq.trans hqbound
+  have hεradius : ε < 2 / γ := by
+    have h := lt_of_lt_of_le hεsmall hthreshold
+    simpa [q, D] using h
+  have hmform : m = 1 + z.re * γ / 2 := by
+    dsimp [m]
+    rw [hratio]
+    ring
+  have hxlower : -(2 / γ) < z.re := by
+    exact (neg_lt_neg hεradius).trans hx
+  have hm : 0 < m := by
+    rw [hmform]
+    have hmul : -2 < z.re * γ := by
+      calc
+        -2 = -(2 / γ) * γ := by field_simp [hγ.ne']
+        _ < z.re * γ := mul_lt_mul_of_pos_right hxlower hγ
+    nlinarith
+  have hquadmax := quadratic_bounds hμmin
+    (le_of_lt (hμminγ.trans hγmax)) le_rfl hγ hz hμminγ hγmax
+  have hM : 0 < M := lt_of_lt_of_le hm hquadmax.1
+  have hP : 0 < P := by
+    have hlocal := hilgerCircle_local_exclusion hμmin hμminγ hγ
+      hγδ hδmax hz hz0 hd hεsmall hx
+    simpa [P, m, M, b] using hlocal.2.2
+  have hnormsq : 0 < ‖z‖ ^ 2 := sq_pos_of_pos hnormpos
+  have hdpos : 0 < d := div_pos hnormsq hm
+  have hηden : 0 < 2 * M * ‖z‖ ^ 2 :=
+    mul_pos (mul_pos (by norm_num) hM) hnormsq
+  have hη : 0 < η := by
+    dsimp [η]
+    exact div_pos hP hηden
+  have hFδ : c + d * δ = P / (m * M) := by
+    dsimp [c, d, k, P]
+    field_simp [hm.ne', hM.ne'] <;> ring
+  have hdη : d * η = P / (2 * m * M) := by
+    dsimp [d, η]
+    field_simp [hm.ne', hM.ne', hnormsq.ne'] <;> ring
+  let A : T → ℝ := fun u ↦
+    T.deltaIntegral T.μ t₀ (u : ℝ) / ((u : ℝ) - t₀)
+  let G : T → ℝ := fun u ↦
+    T.deltaIntegral
+      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+        ((u : ℝ) - t₀)
+  have hcoe := tendsto_coe_atTop hUnbounded
+  have huEventually : ∀ᶠ u : T in atTop, t₀ < (u : ℝ) :=
+    hcoe.eventually (eventually_gt_atTop t₀)
+  have hA_nonneg : ∀ᶠ u : T in atTop, 0 ≤ A u := by
+    filter_upwards [huEventually] with u hu
+    have hI : 0 ≤ T.deltaIntegral T.μ t₀ (u : ℝ) := by
+      rw [T.deltaIntegral_of_le T.μ hu.le]
+      apply integral_nonneg_of_ae
+      filter_upwards [ae_restrict_of_ae T.ae_mem_deltaMeasure] with t ht
+      exact le_trans hμmin (hμ t ht).1
+    have hden : 0 < (u : ℝ) - t₀ := sub_pos.mpr hu
+    exact div_nonneg (by simpa [A] using hI) hden.le
+  have hAunder : (atTop : Filter T).IsCoboundedUnder (· ≤ ·) A :=
+    IsCoboundedUnder.of_frequently_ge hA_nonneg.frequently
+  have hAlimsup : limsup A atTop = δ := by
+    change avgGraininess T t₀ = δ
+    exact hδ.symm
+  have hAfrequent : ∃ᶠ u : T in atTop, δ - η < A u :=
+    frequently_lt_of_lt_limsup hAunder (by rw [hAlimsup]; linarith)
+  have hmarginDen : 0 < 2 * m * M :=
+    mul_pos (mul_pos (by norm_num) hm) hM
+  have hmargin : 0 < P / (2 * m * M) := div_pos hP hmarginDen
+  have hFnear : ∀ {u : T}, δ - η < A u →
+      P / (2 * m * M) < c + d * A u := by
+    intro u hAu
+    have hmul := mul_lt_mul_of_pos_left hAu hdpos
+    rw [mul_sub] at hmul
+    have hdδ : d * δ = P / (m * M) - c := by linarith [hFδ]
+    rw [hdδ, hdη] at hmul
+    have hsplit : P / (m * M) - P / (2 * m * M) =
+        P / (2 * m * M) := by
+      field_simp [hm.ne', hM.ne'] <;> ring
+    nlinarith [hsplit]
+  have hG_upper_eventually : ∀ᶠ u : T in atTop,
+      G u ≤ z.re + ‖z‖ ^ 2 * μmax / 2 := by
+    filter_upwards [huEventually] with u hu
+    have hden : 0 < (u : ℝ) - t₀ := sub_pos.mpr hu
+    have hmu := T.deltaIntegral_mono T.isRdContinuous_mu
+      (isRdContinuous_const T μmax) ht₀ u.property hu.le (by
+        intro t ht
+        exact (hμ t ht.1).2)
+    rw [T.deltaIntegral_const ht₀ u.property μmax] at hmu
+    have hmu' :
+        T.deltaIntegral T.μ t₀ (u : ℝ) ≤
+          μmax * ((u : ℝ) - t₀) := by
+      simpa [smul_eq_mul, mul_comm] using hmu
+    have hcyl := deltaIntegral_cylinder_le hreg ht₀ u.property hu.le
+    have hcoeff : 0 ≤ ‖z‖ ^ 2 / 2 := by positivity
+    have hbound :
+        T.deltaIntegral
+            (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) ≤
+          (z.re + ‖z‖ ^ 2 * μmax / 2) * ((u : ℝ) - t₀) := by
+      calc
+        _ ≤ z.re * ((u : ℝ) - t₀) +
+            (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) := hcyl
+        _ ≤ z.re * ((u : ℝ) - t₀) +
+            (‖z‖ ^ 2 / 2) * (μmax * ((u : ℝ) - t₀)) :=
+          calc
+            _ = (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) +
+                z.re * ((u : ℝ) - t₀) := by ring
+            _ ≤ (‖z‖ ^ 2 / 2) * (μmax * ((u : ℝ) - t₀)) +
+                z.re * ((u : ℝ) - t₀) :=
+              add_le_add_right (mul_le_mul_of_nonneg_left hmu' hcoeff) _
+            _ = _ := by ring
+        _ = _ := by ring
+    change T.deltaIntegral
+      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+        ((u : ℝ) - t₀) ≤ _
+    rw [div_le_iff₀ hden]
+    exact hbound
+  have hGupper : (atTop : Filter T).IsBoundedUnder (· ≤ ·) G :=
+    ⟨z.re + ‖z‖ ^ 2 * μmax / 2, hG_upper_eventually⟩
+  have hGfrequent : ∃ᶠ u : T in atTop, 0 ≤ G u := by
+    apply (hAfrequent.and_eventually huEventually).mono
+    intro u ⟨hAu, hu⟩
+    have hden : 0 < (u : ℝ) - t₀ := sub_pos.mpr hu
+    have hAeq :
+        T.deltaIntegral T.μ t₀ (u : ℝ) = A u * ((u : ℝ) - t₀) := by
+      dsimp [A]
+      field_simp [hden.ne']
+    have hI := deltaIntegral_cylinder_local_lower ht₀ u.property hu.le hreg
+      hμmin hμminγ hγ hγmax hμ hz hz0 hm
+    rw [hAeq] at hI
+    have hlower := hFnear hAu
+    have hintegral :
+        P / (2 * m * M) * ((u : ℝ) - t₀) <
+          2 * T.deltaIntegral
+            (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) := by
+      have hmul := mul_lt_mul_of_pos_right hlower hden
+      nlinarith [hI]
+    have hmarginpos := mul_pos hmargin hden
+    have hIpos : 0 < T.deltaIntegral
+        (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) := by
+      linarith [hmarginpos, hintegral]
+    exact le_of_lt (div_pos hIpos hden)
+  have hlim : 0 ≤ limsup G atTop :=
+    le_limsup_of_frequently_le hGfrequent hGupper
+  have hz_nonreal : z.im ≠ 0 := by
+    intro him
+    have hcircle := (mem_hilgerCircle_iff hγ).mp hz
+    have hnormReal : ‖z‖ ^ 2 = z.re ^ 2 := by
+      have hs := Complex.sq_norm z
+      rw [him] at hs
+      nlinarith [hs]
+    have hfactor : z.re * (2 + z.re * γ) = 0 := by
+      rw [hnormReal] at hcircle
+      nlinarith [hcircle]
+    rcases mul_eq_zero.mp hfactor with hxzero | hxeq
+    · apply hz0
+      ext <;> simp [hxzero, him]
+    · have hzero : m = 0 := by
+        have hzmul : z.re * γ = -2 := by linarith [hxeq]
+        rw [hmform, hzmul]
+        norm_num
+      exact (ne_of_gt hm) hzero
+  have hnotComplex : z ∉ expStabilityComplex T t₀ := by
+    change ¬ limsup G atTop < 0
+    linarith
+  have hnotReal : z ∉ Complex.ofReal '' expStabilityReal T := by
+    rintro ⟨r, hr⟩
+    exact hz_nonreal (by rw [← hr]; simp)
+  refine ⟨?_, ?_⟩
+  · simpa [G] using hlim
+  · change z ∉ expStabilityComplex T t₀ ∪
+      (Complex.ofReal '' expStabilityReal T)
+    exact not_mem_union.mpr ⟨hnotComplex, hnotReal⟩
 
 private lemma deltaExp_norm_le_mean_stationary {T : TimeScale} {u v δ K : ℝ}
     {z : ℂ} (hreg : T.IsRegressive (fun _ ↦ z))
