@@ -4,4 +4,4 @@ Lean 4 formalization of *Stability and Control on Stochastic Time Scales* (Ph.D.
 
 ## Structure
 
-* `StochTimeScale/Chapter5.lean` — Initial formalization of Chapter 5 (*Insights From Stochastic Time Scales*), starting with Hilger disc characterization, average graininess, and mean-stationarity.
+* `StochTimeScale/Chapter5.lean` — Formalization of §5.1 (*Uniform Exponential Stability*), including Hilger discs and circles, average graininess, exponential-stability regions, quadratic estimates, and mean-stationarity.

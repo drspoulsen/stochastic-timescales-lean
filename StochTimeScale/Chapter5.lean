@@ -96,7 +96,7 @@ lemma quadratic_eq (λ : ℂ) (μ : ℝ) :
   ring
 
 lemma quadratic_nonneg (λ : ℂ) (μ : ℝ) : 0 ≤ quadratic λ μ :=
-  norm_sq_nonneg _
+  sq_nonneg ‖(1 + (μ : ℂ) * λ)‖
 
 lemma mem_hilgerCircle_norm_sq {γ : ℝ} (hγ : 0 < γ) {λ : ℂ}
     (hλ : λ ∈ hilgerCircle γ) : ‖λ‖ ^ 2 = -(2 / γ) * λ.re := by
@@ -131,8 +131,9 @@ lemma meanStationary_iff {T : TimeScale} {t₀ δ : ℝ}
 def IsPeriodic (T : TimeScale) (P : ℝ) : Prop :=
   0 < P ∧ ∀ t ∈ (T : Set ℝ), t + P ∈ (T : Set ℝ)
 
-lemma isMeanStationary_of_periodic {T : TimeScale} {P t₀ : ℝ}
-    (hper : IsPeriodic T P) : IsMeanStationary T (avgGraininess T t₀) := by
+lemma isMeanStationary_of_periodic {T : TimeScale} {P t₀ : ℝ} (hP : 0 < P)
+    (hper : ∀ t ∈ (T : Set ℝ), t + P ∈ (T : Set ℝ)) :
+    IsMeanStationary T (avgGraininess T t₀) := by
   sorry
 
 def IsUniformlyExponentiallyStable (T : TimeScale) (λ : ℂ) : Prop :=
