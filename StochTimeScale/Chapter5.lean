@@ -84,14 +84,28 @@ lemma mem_hilgerCircle_iff {γ : ℝ} (hγ : 0 < γ) {z : ℂ} :
 
 /-- The average graininess from (5.1). -/
 noncomputable def avgGraininess (T : TimeScale) (t₀ : ℝ) : ℝ :=
-  limsup (fun u ↦ (T.deltaIntegral T.μ t₀ u) / (u - t₀)) atTop
+  limsup (fun u : T ↦
+    (T.deltaIntegral T.μ t₀ (u : ℝ)) / ((u : ℝ) - t₀)) atTop
+
+set_option linter.style.haveILetI false in
+private lemma tendsto_coe_atTop {T : TimeScale}
+    (hUnbounded : ∀ a : ℝ, ∃ t, t ∈ (T : Set ℝ) ∧ a ≤ t) :
+    Tendsto (fun t : T ↦ (t : ℝ)) atTop atTop := by
+  obtain ⟨t, ht, _⟩ := hUnbounded 0
+  letI : Nonempty T := ⟨⟨t, ht⟩⟩
+  apply Filter.tendsto_atTop.2
+  intro b
+  obtain ⟨t, ht, hbt⟩ := hUnbounded b
+  refine Filter.eventually_atTop.2 ⟨⟨t, ht⟩, ?_⟩
+  intro u hu
+  exact hbt.trans hu
 
 /-- The exponential-stability region from Definition 2.12, expressed using
 the real part of the cylinder transform. -/
 noncomputable def expStabilityComplex (T : TimeScale) (t₀ : ℝ) : Set ℂ :=
-  {z | limsup (fun u ↦ T.deltaIntegral
-    (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ u /
-    (u - t₀)) atTop < 0}
+  {z | limsup (fun u : T ↦ T.deltaIntegral
+    (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+    ((u : ℝ) - t₀)) atTop < 0}
 
 def expStabilityReal (T : TimeScale) : Set ℝ :=
   {z | ∀ t ∈ (T : Set ℝ), ∃ u ∈ (T : Set ℝ), t < u ∧ 1 + T.μ u * z = 0}
@@ -115,6 +129,57 @@ lemma quadratic_eq (z : ℂ) (μ : ℝ) :
   simp [quadratic, Complex.sq_norm, Complex.normSq_add, Complex.normSq_ofReal,
     Complex.mul_re]
   ring
+
+private lemma cylinder_real_le_quadratic {T : TimeScale} {z : ℂ} {t : ℝ}
+    (hreg : T.IsRegressive (fun _ ↦ z)) (ht : t ∈ T) :
+    (TimeScale.cylinder (T.μ t) z).re ≤
+      z.re + ‖z‖ ^ 2 * T.μ t / 2 := by
+  by_cases hμ : T.μ t = 0
+  · simp [hμ]
+  · have hμpos : 0 < T.μ t :=
+      lt_of_le_of_ne (T.mu_nonneg t) (Ne.symm hμ)
+    have hne : 1 + (T.μ t : ℂ) * z ≠ 0 := by
+      simpa only [Complex.real_smul] using hreg.one_add_mu_smul_ne_zero ht
+    have hnormpos : 0 < ‖1 + (T.μ t : ℂ) * z‖ :=
+      norm_pos_iff.mpr hne
+    let q := 2 * z.re * T.μ t + ‖z‖ ^ 2 * T.μ t ^ 2
+    have hquad :
+        ‖1 + (T.μ t : ℂ) * z‖ ^ 2 =
+          1 + 2 * z.re * T.μ t + ‖z‖ ^ 2 * T.μ t ^ 2 := by
+      simpa [quadratic] using (quadratic_eq z (T.μ t))
+    have hnorm_sq : 1 + q = ‖1 + (T.μ t : ℂ) * z‖ ^ 2 := by
+      rw [hquad]
+      dsimp [q]
+      ring
+    have hq : -1 < q := by
+      have h := sq_pos_of_pos hnormpos
+      rw [← hnorm_sq] at h
+      dsimp [q]
+      linarith
+    have hlog := log_growth_bound hq
+    have hlog_eq : Real.log (1 + q) =
+        2 * Real.log ‖1 + (T.μ t : ℂ) * z‖ := by
+      rw [hnorm_sq, Real.log_pow]
+      norm_num
+    have hlog_bound :
+        2 * Real.log ‖1 + (T.μ t : ℂ) * z‖ ≤ q := by
+      calc
+        2 * Real.log ‖1 + (T.μ t : ℂ) * z‖ = Real.log (1 + q) :=
+          hlog_eq.symm
+        _ ≤ q := hlog
+    have hdiv :
+        Real.log ‖1 + (T.μ t : ℂ) * z‖ / T.μ t ≤ q / (2 * T.μ t) := by
+      apply (div_le_div_iff₀ hμpos (mul_pos (by norm_num) hμpos)).2
+      nlinarith [hlog_bound]
+    calc
+      (TimeScale.cylinder (T.μ t) z).re =
+          TimeScale.hilgerGrowthRate (T.μ t) z := rfl
+      _ = Real.log ‖1 + (T.μ t : ℂ) * z‖ / T.μ t :=
+        TimeScale.hilgerGrowthRate_of_ne_zero hμ z
+      _ ≤ q / (2 * T.μ t) := hdiv
+      _ = z.re + ‖z‖ ^ 2 * T.μ t / 2 := by
+        dsimp [q]
+        field_simp [hμpos.ne']
 
 lemma quadratic_nonneg (z : ℂ) (μ : ℝ) : 0 ≤ quadratic z μ :=
   sq_nonneg ‖(1 + (μ : ℂ) * z)‖
@@ -171,6 +236,117 @@ lemma m_sub_M {_μmin γ μmax : ℝ} {z : ℂ}
     field_simp [hγ.ne']
     ring
 
+/-- The strict growth numerator in the quantitative local-exclusion argument
+for circles with curvature below the average graininess. -/
+theorem hilgerCircle_local_exclusion_numerator
+    {γ δ μmax ε : ℝ} {z : ℂ}
+    (hγ : 0 < γ) (hδ : γ < δ) (hmax : δ ≤ μmax)
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hd : 0 < 2 * μmax * (1 - δ / γ) +
+      (2 * μmax - γ) ^ 2 / (2 * γ))
+    (hεsmall : ε <
+      (δ / γ - 1) /
+        ((μmax / γ - 1) *
+          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))))
+    (hx : -ε < z.re) :
+    0 < quadratic z μmax * (2 * z.re + ‖z‖ ^ 2 * δ) +
+      ((1 - (z.re / ‖z‖) ^ 2) - quadratic z μmax) *
+        (2 * z.re + ‖z‖ ^ 2 * μmax) := by
+  have hnorm := mem_hilgerCircle_norm_sq hγ hz
+  have hzNorm : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  have hxneg : z.re < 0 := by
+    rw [mem_hilgerCircle_iff hγ] at hz
+    nlinarith [sq_pos_of_pos hzNorm]
+  have hγδ : 1 < δ / γ := by
+    rw [lt_div_iff₀ hγ]
+    linarith
+  have hγmax : 1 < μmax / γ := by
+    have hδmax : γ < μmax := hδ.trans_le hmax
+    rw [lt_div_iff₀ hγ]
+    linarith
+  have hnorm' : ‖z‖ ^ 2 = -2 * z.re / γ := by
+    rw [hnorm]
+    ring
+  have hM :
+      quadratic z μmax =
+        1 + 2 * z.re * μmax * (1 - μmax / γ) := by
+    rw [quadratic_eq, hnorm']
+    field_simp [hγ.ne']
+    ring
+  have hdiff := m_sub_M (_μmin := (0 : ℝ)) (μmax := μmax) hγ hz
+  have hnum :
+      quadratic z μmax * (2 * z.re + ‖z‖ ^ 2 * δ) +
+          ((1 - (z.re / ‖z‖) ^ 2) - quadratic z μmax) *
+            (2 * z.re + ‖z‖ ^ 2 * μmax) =
+        2 * z.re *
+          ((1 - δ / γ) + z.re * (1 - μmax / γ) *
+            (2 * μmax * (1 - δ / γ) +
+              (2 * μmax - γ) ^ 2 / (2 * γ))) := by
+    rw [hnorm', hdiff, hM]
+    ring
+  rw [hnum]
+  have hden : 0 <
+      (μmax / γ - 1) *
+        (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)) :=
+    mul_pos (sub_pos.mpr hγmax) hd
+  have hsmall :
+      ε * ((μmax / γ - 1) *
+        (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))) <
+        δ / γ - 1 := by
+    simpa using (lt_div_iff₀ hden).mp hεsmall
+  have hxsmall : -z.re < ε := by linarith
+  have hratio :
+      (-z.re) * (μmax / γ - 1) *
+        (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)) <
+          δ / γ - 1 := by
+    calc
+      (-z.re) * (μmax / γ - 1) *
+          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))
+          < ε * ((μmax / γ - 1) *
+            (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))) := by
+              simpa [mul_assoc] using
+                mul_lt_mul_of_pos_right
+                  (mul_lt_mul_of_pos_right hxsmall (sub_pos.mpr hγmax)) hd
+      _ < δ / γ - 1 := hsmall
+  have hbracket :
+      (1 - δ / γ) + z.re * (1 - μmax / γ) *
+        (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)) < 0 := by
+    have hfactor :
+        z.re * (1 - μmax / γ) *
+            (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)) =
+          (-z.re) * (μmax / γ - 1) *
+            (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)) := by ring
+    rw [hfactor]
+    linarith
+  exact mul_pos_of_neg_of_neg (mul_neg_of_pos_of_neg (by norm_num) hxneg) hbracket
+
+/-- Quantitative local exclusion on an osculating Hilger circle, together
+with the quadratic bounds for graininess in `[μmin, μmax]`. -/
+theorem hilgerCircle_local_exclusion
+    {μmin γ δ μmax ε : ℝ} {z : ℂ}
+    (hμmin : 0 ≤ μmin) (hbelow : μmin < γ) (hγ : 0 < γ)
+    (hγδ : γ < δ) (hδmax : δ ≤ μmax)
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hd : 0 < 2 * μmax * (1 - δ / γ) +
+      (2 * μmax - γ) ^ 2 / (2 * γ))
+    (hεsmall : ε <
+      (δ / γ - 1) /
+        ((μmax / γ - 1) *
+          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))))
+    (hx : -ε < z.re) :
+    (1 - (z.re / ‖z‖) ^ 2 ≤ quadratic z δ ∧
+      quadratic z δ ≤ quadratic z μmax) ∧
+      (1 - (z.re / ‖z‖) ^ 2) - quadratic z μmax =
+        ((2 * μmax - γ) ^ 2 / (2 * γ)) * z.re ∧
+      0 < quadratic z μmax * (2 * z.re + ‖z‖ ^ 2 * δ) +
+        ((1 - (z.re / ‖z‖) ^ 2) - quadratic z μmax) *
+          (2 * z.re + ‖z‖ ^ 2 * μmax) := by
+  have hquad := quadratic_bounds hμmin (le_of_lt (hbelow.trans hγδ))
+    hδmax hγ hz hbelow (hγδ.trans_le hδmax)
+  have hmM := m_sub_M (_μmin := μmin) (μmax := μmax) hγ hz
+  refine ⟨hquad, hmM, ?_⟩
+  exact hilgerCircle_local_exclusion_numerator hγ hγδ hδmax hz hz0 hd hεsmall hx
+
 noncomputable def IsMeanStationary (T : TimeScale) (δ : ℝ) : Prop :=
   ∃ K : ℝ, 0 ≤ K ∧ ∀ u ∈ (T : Set ℝ), ∀ v ∈ (T : Set ℝ), u ≤ v →
     T.deltaIntegral (fun t ↦ T.μ t - δ) u v ≤ K
@@ -183,6 +359,76 @@ private lemma deltaIntegral_mu_sub_const {T : TimeScale} {δ u v : ℝ}
     T.deltaIntegral_const hu hv δ]
   simp only [smul_eq_mul]
   ring
+
+private lemma deltaIntegral_cylinder_le {T : TimeScale} {z : ℂ}
+    (hreg : T.IsRegressive (fun _ ↦ z)) {u v : ℝ}
+    (hu : u ∈ (T : Set ℝ)) (hv : v ∈ (T : Set ℝ)) (huv : u ≤ v) :
+    T.deltaIntegral (fun s ↦ (TimeScale.cylinder (T.μ s) z).re) u v ≤
+      z.re * (v - u) + (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ u v := by
+  have hcyl : T.IsRdContinuous (fun s ↦ TimeScale.cylinder (T.μ s) z) :=
+    T.isRdContinuous_cylinder hreg.rdContinuous
+  have hreal : T.IsRdContinuous (fun s ↦ (TimeScale.cylinder (T.μ s) z).re) :=
+    hcyl.comp_continuous Complex.continuous_re
+  have hlinear : T.IsRdContinuous
+      (fun s ↦ z.re + (‖z‖ ^ 2 / 2) * T.μ s) :=
+    (isRdContinuous_const T _).add
+      ((isRdContinuous_const T _).mul T.isRdContinuous_mu)
+  have hscale : T.IsRdContinuous
+      (fun s ↦ (‖z‖ ^ 2 / 2) * T.μ s) :=
+    (isRdContinuous_const T _).mul T.isRdContinuous_mu
+  have hmono := T.deltaIntegral_mono hreal hlinear hu hv huv (by
+    intro s ⟨hsT, _⟩
+    have hs := cylinder_real_le_quadratic hreg hsT
+    nlinarith)
+  have hsplit :
+      T.deltaIntegral (fun s ↦ z.re + (‖z‖ ^ 2 / 2) * T.μ s) u v =
+        z.re * (v - u) + (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ u v := by
+    rw [T.deltaIntegral_add (isRdContinuous_const T _) hscale hu hv,
+      T.deltaIntegral_const hu hv z.re,
+      T.deltaIntegral_const_mul (‖z‖ ^ 2 / 2) T.μ u v]
+    simp only [smul_eq_mul]
+    ring
+  rw [hsplit] at hmono
+  exact hmono
+
+private lemma deltaExp_norm_le_mean_stationary {T : TimeScale} {u v δ K : ℝ}
+    {z : ℂ} (hreg : T.IsRegressive (fun _ ↦ z))
+    (hmeanBound : ∀ u ∈ (T : Set ℝ), ∀ v ∈ (T : Set ℝ), u ≤ v →
+      T.deltaIntegral (fun s ↦ T.μ s - δ) u v ≤ K)
+    (hu : u ∈ (T : Set ℝ)) (hv : v ∈ (T : Set ℝ)) (huv : u ≤ v) :
+    ‖T.deltaExp (fun _ ↦ z) v u‖ ≤
+      Real.exp ((z.re + ‖z‖ ^ 2 * δ / 2) * (v - u) +
+        (‖z‖ ^ 2 / 2) * K) := by
+  have hmu : T.deltaIntegral T.μ u v ≤ δ * (v - u) + K := by
+    have h := hmeanBound u hu v hv huv
+    rw [deltaIntegral_mu_sub_const hu hv] at h
+    linarith
+  have hgrowth := deltaIntegral_cylinder_le hreg hu hv huv
+  have hgrowth' :
+      T.deltaIntegral (fun s ↦ (TimeScale.cylinder (T.μ s) z).re) u v ≤
+        (z.re + ‖z‖ ^ 2 * δ / 2) * (v - u) +
+          (‖z‖ ^ 2 / 2) * K := by
+    have hq : 0 ≤ ‖z‖ ^ 2 / 2 := by positivity
+    calc
+      T.deltaIntegral (fun s ↦ (TimeScale.cylinder (T.μ s) z).re) u v
+          ≤ z.re * (v - u) + (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ u v :=
+            hgrowth
+      _ ≤ z.re * (v - u) + (‖z‖ ^ 2 / 2) * (δ * (v - u) + K) :=
+        by
+          simpa [add_comm] using
+            add_le_add_left (mul_le_mul_of_nonneg_left hmu hq) (z.re * (v - u))
+      _ = (z.re + ‖z‖ ^ 2 * δ / 2) * (v - u) +
+          (‖z‖ ^ 2 / 2) * K := by ring
+  have hcyl : T.IsRdContinuous (fun s ↦ TimeScale.cylinder (T.μ s) z) :=
+    T.isRdContinuous_cylinder hreg.rdContinuous
+  have hRe :
+      (T.deltaIntegral (fun s ↦ TimeScale.cylinder (T.μ s) z) u v).re =
+        T.deltaIntegral (fun s ↦ (TimeScale.cylinder (T.μ s) z).re) u v := by
+    rw [T.deltaIntegral_of_le _ huv, T.deltaIntegral_of_le _ huv]
+    exact (Complex.reCLM.integral_comp_comm (hcyl.integrableOn_Ico hu hv)).symm
+  unfold TimeScale.deltaExp
+  rw [Complex.norm_exp, hRe]
+  exact Real.exp_le_exp.mpr hgrowth'
 
 lemma meanStationary_iff {T : TimeScale} {t₀ δ : ℝ}
     (hδ : δ = avgGraininess T t₀) :
@@ -355,6 +601,7 @@ private lemma deltaIntegral_mu_period_sum {T : TimeScale} {P t₀ u : ℝ}
                 ring
   simpa [a] using hsum n
 
+set_option linter.style.haveILetI false in
 private lemma avgGraininess_eq_period_average {T : TimeScale} {P t₀ : ℝ}
     (hper : IsPeriodic T P) (ht₀ : t₀ ∈ (T : Set ℝ)) :
     avgGraininess T t₀ = T.deltaIntegral T.μ t₀ (t₀ + P) / P := by
@@ -462,7 +709,19 @@ private lemma avgGraininess_eq_period_average {T : TimeScale} {P t₀ : ℝ}
       (fun x : ℝ ↦ T.deltaIntegral T.μ t₀ x / (x - t₀))
       atTop (𝓝 (C / P)) := by
     simpa using herror.add_const (C / P)
-  simpa [avgGraininess, C] using haverage.limsup_eq
+  letI : Nonempty T := ⟨⟨t₀, ht₀⟩⟩
+  have hUnbounded : ∀ a : ℝ, ∃ t, t ∈ (T : Set ℝ) ∧ a ≤ t := by
+    intro a
+    obtain ⟨n, hn⟩ := exists_nat_gt ((a - t₀) / P)
+    have hle : a ≤ t₀ + (n : ℝ) * P := by
+      have h := (div_lt_iff₀ hper.1).mp hn
+      linarith
+    exact ⟨t₀ + (n : ℝ) * P, hpoint n, hle⟩
+  have haverage' := haverage.comp (tendsto_coe_atTop hUnbounded)
+  change limsup (fun u : T ↦
+    T.deltaIntegral T.μ t₀ (u : ℝ) / ((u : ℝ) - t₀)) atTop =
+      T.deltaIntegral T.μ t₀ (t₀ + P) / P
+  exact haverage'.limsup_eq
 
 lemma isMeanStationary_of_periodic {T : TimeScale} {P t₀ : ℝ}
     (ht₀ : t₀ ∈ (T : Set ℝ)) (hper : IsPeriodic T P) :
@@ -552,13 +811,183 @@ noncomputable def US (T : TimeScale) : Set ℂ :=
   {z | IsUniformlyExponentiallyStable T z}
 
 theorem hilgerDisc_subset_expStability {T : TimeScale} {t₀ : ℝ}
-    (havg : 0 ≤ avgGraininess T t₀) :
+    (ht₀ : t₀ ∈ (T : Set ℝ))
+    (hUnbounded : ∀ a : ℝ, ∃ t, t ∈ (T : Set ℝ) ∧ a ≤ t)
+    (havg : 0 ≤ avgGraininess T t₀)
+    (havgBounded : ∃ C : ℝ, ∀ᶠ u : T in atTop,
+      T.deltaIntegral T.μ t₀ (u : ℝ) / ((u : ℝ) - t₀) ≤ C)
+    (hcylinderCobounded : ∀ z ∈ Hδ T t₀,
+      (atTop : Filter T).IsCoboundedUnder (· ≤ ·) (fun u : T ↦
+        T.deltaIntegral
+        (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+          ((u : ℝ) - t₀)))
+    (hreg : ∀ z ∈ Hδ T t₀, T.IsRegressive (fun _ ↦ z)) :
     Hδ T t₀ ⊆ expStability T t₀ := by
-  sorry
+  intro z hz
+  have hδ : 0 ≤ avgGraininess T t₀ := havg
+  have hdisc : z ∈ hilgerDisc (avgGraininess T t₀) := by
+    simpa [Hδ] using hz
+  let c := ‖z‖ ^ 2 / 2
+  have hc : 0 ≤ c := by
+    dsimp [c]
+    positivity
+  let r := z.re + c * avgGraininess T t₀
+  have hr : r < 0 := by
+    by_cases hpos : 0 < avgGraininess T t₀
+    · have h := (mem_hilgerDisc_iff hpos z).mp hdisc
+      dsimp [r, c]
+      nlinarith
+    · have hzero : avgGraininess T t₀ = 0 :=
+        le_antisymm (le_of_not_gt hpos) hδ
+      simp [hilgerDisc, hzero] at hdisc
+      simp [r, c, hzero]
+      exact hdisc
+  let ε := -r / (2 * (c + 1))
+  have hε : 0 < ε := by
+    dsimp [ε]
+    exact div_pos (neg_pos.mpr hr) (by positivity)
+  have hfrac : c / (2 * (c + 1)) < 1 := by
+    rw [div_lt_iff₀ (by positivity)]
+    nlinarith [hc]
+  have hεrate : r + c * ε < 0 := by
+    have hmul := mul_lt_mul_of_pos_left hfrac (neg_pos.mpr hr)
+    have hidentity : c * ε = (-r) * (c / (2 * (c + 1))) := by
+      dsimp [ε]
+      ring
+    rw [hidentity]
+    nlinarith
+  obtain ⟨C, hC⟩ := havgBounded
+  let A : T → ℝ := fun u ↦
+    T.deltaIntegral T.μ t₀ (u : ℝ) / ((u : ℝ) - t₀)
+  have hAupper : (atTop : Filter T).IsBoundedUnder (· ≤ ·) A :=
+    ⟨C, by simpa [A] using hC⟩
+  have hAlimsup : limsup A atTop = avgGraininess T t₀ := rfl
+  have hAeventually : ∀ᶠ u : T in atTop, A u < avgGraininess T t₀ + ε := by
+    apply eventually_lt_of_limsup_lt _ hAupper
+    rw [hAlimsup]
+    exact lt_add_of_pos_right _ hε
+  have hcoe := tendsto_coe_atTop hUnbounded
+  let G : T → ℝ := fun u ↦
+    T.deltaIntegral
+      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+        ((u : ℝ) - t₀)
+  have hGeventually : ∀ᶠ u : T in atTop, G u ≤ r + c * ε := by
+    filter_upwards [hcoe.eventually (eventually_gt_atTop t₀), hAeventually]
+      with u hu hAu
+    have hgap : 0 < (u : ℝ) - t₀ := sub_pos.mpr hu
+    have hI := deltaIntegral_cylinder_le (hreg z hz) ht₀ u.property hu.le
+    have hAeq :
+        T.deltaIntegral T.μ t₀ (u : ℝ) = A u * ((u : ℝ) - t₀) := by
+      dsimp [A]
+      field_simp
+    have hIupper :
+        T.deltaIntegral
+          (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) ≤
+          (z.re + c * (avgGraininess T t₀ + ε)) *
+            ((u : ℝ) - t₀) := by
+      calc
+        _ ≤ z.re * ((u : ℝ) - t₀) +
+            c * T.deltaIntegral T.μ t₀ (u : ℝ) := by
+              simpa [c, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hI
+        _ = (z.re + c * A u) * ((u : ℝ) - t₀) := by rw [hAeq]; ring
+        _ ≤ (z.re + c * (avgGraininess T t₀ + ε)) *
+            ((u : ℝ) - t₀) := by
+              apply mul_le_mul_of_nonneg_right _ hgap.le
+              nlinarith [mul_le_mul_of_nonneg_left hAu.le hc]
+    change T.deltaIntegral
+      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+        ((u : ℝ) - t₀) ≤ _
+    rw [div_le_iff₀ hgap]
+    have hrate : z.re + c * (avgGraininess T t₀ + ε) = r + c * ε := by
+      dsimp [r]
+      ring
+    simpa [hrate] using hIupper
+  have hGlower : (atTop : Filter T).IsCoboundedUnder (· ≤ ·) G := by
+    simpa [G] using hcylinderCobounded z hz
+  have hlim : limsup G atTop ≤ r + c * ε :=
+    limsup_le_of_le hGlower hGeventually
+  change z ∈ expStabilityComplex T t₀ ∪
+    (Complex.ofReal '' expStabilityReal T)
+  left
+  change limsup G atTop < 0
+  exact lt_of_le_of_lt hlim hεrate
 
 theorem hilgerDisc_subset_uniformStability {T : TimeScale} {t₀ : ℝ}
-    (hmean : IsMeanStationary T (avgGraininess T t₀)) :
+    (ht₀ : t₀ ∈ (T : Set ℝ))
+    (hUnbounded : ∀ a : ℝ, ∃ t, t ∈ (T : Set ℝ) ∧ a ≤ t)
+    (hmean : IsMeanStationary T (avgGraininess T t₀))
+    (hreg : ∀ z ∈ Hδ T t₀, T.IsRegressive (fun _ ↦ z)) :
     Hδ T t₀ ⊆ US T := by
-  sorry
+  intro z hz
+  have hδ : 0 ≤ avgGraininess T t₀ := by
+    by_contra hδ'
+    have hδneg : avgGraininess T t₀ < 0 := lt_of_not_ge hδ'
+    obtain ⟨K, hK, hmeanBound⟩ := hmean
+    obtain ⟨u, huT, huLarge⟩ :=
+      hUnbounded (t₀ + K / (-avgGraininess T t₀) + 1)
+    have hgap : K / (-avgGraininess T t₀) < u - t₀ := by linarith
+    have hKdiv : 0 ≤ K / (-avgGraininess T t₀) :=
+      div_nonneg hK (le_of_lt (neg_pos.mpr hδneg))
+    have hu_gt : t₀ < u := by linarith
+    have hneg :
+        avgGraininess T t₀ * (u - t₀) + K < 0 := by
+      have hmul := mul_lt_mul_of_neg_left hgap hδneg
+      have hcancel :
+          avgGraininess T t₀ * (K / (-avgGraininess T t₀)) = -K := by
+        rw [div_eq_mul_inv]
+        have hδcancel :
+            avgGraininess T t₀ * (avgGraininess T t₀)⁻¹ = 1 :=
+          mul_inv_cancel₀ hδneg.ne'.symm
+        have hratio :
+            avgGraininess T t₀ * (-avgGraininess T t₀)⁻¹ = -1 := by
+          rw [inv_neg, mul_neg, hδcancel]
+        calc
+          avgGraininess T t₀ * (K * (-avgGraininess T t₀)⁻¹) =
+              K * (avgGraininess T t₀ * (-avgGraininess T t₀)⁻¹) := by ring
+          _ = -K := by rw [hratio]; ring
+      linarith
+    have hI : 0 ≤ T.deltaIntegral T.μ t₀ u := by
+      rw [T.deltaIntegral_of_le T.μ hu_gt.le]
+      apply integral_nonneg_of_ae
+      filter_upwards [ae_restrict_of_ae T.ae_mem_deltaMeasure] with t ht
+      exact T.mu_nonneg t
+    have hmeanI :
+        T.deltaIntegral T.μ t₀ u ≤
+          avgGraininess T t₀ * (u - t₀) + K := by
+      have h := hmeanBound t₀ ht₀ u huT hu_gt.le
+      rw [deltaIntegral_mu_sub_const ht₀ huT] at h
+      linarith
+    linarith
+  have hdisc : z ∈ hilgerDisc (avgGraininess T t₀) := by
+    simpa [Hδ] using hz
+  have hrate : z.re + ‖z‖ ^ 2 * avgGraininess T t₀ / 2 < 0 := by
+    by_cases hpos : 0 < avgGraininess T t₀
+    · have h := (mem_hilgerDisc_iff hpos z).mp hdisc
+      nlinarith
+    · have hzero : avgGraininess T t₀ = 0 :=
+        le_antisymm (le_of_not_gt hpos) hδ
+      simp [hilgerDisc, hzero] at hdisc
+      rw [hzero]
+      linarith
+  obtain ⟨K, hK, hmeanBound⟩ := hmean
+  let α := -(z.re + ‖z‖ ^ 2 * avgGraininess T t₀ / 2)
+  let M := Real.exp ((‖z‖ ^ 2 / 2) * K)
+  change IsUniformlyExponentiallyStable T z
+  refine ⟨M, α, ?_, ?_, ?_⟩
+  · positivity [M]
+  · dsimp [α]
+    linarith
+  · intro u v hu hv huv
+    have hest := deltaExp_norm_le_mean_stationary (hreg z hz) hmeanBound hu hv huv
+    have hα : z.re + ‖z‖ ^ 2 * avgGraininess T t₀ / 2 = -α := by
+      simp [α]
+    have hM : Real.exp ((‖z‖ ^ 2 / 2) * K) = M := rfl
+    calc
+      ‖T.deltaExp (fun _ ↦ z) v u‖ ≤
+          Real.exp ((z.re + ‖z‖ ^ 2 * avgGraininess T t₀ / 2) * (v - u) +
+            (‖z‖ ^ 2 / 2) * K) := hest
+      _ = M * Real.exp (-α * (v - u)) := by
+        rw [hα, Real.exp_add, hM]
+        ring
 
 end StochTimeScale
