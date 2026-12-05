@@ -115,7 +115,14 @@ lemma m_sub_M {μmin γ μmax : ℝ} {λ : ℂ}
     (hγ : 0 < γ) (hλ : λ ∈ hilgerCircle γ) :
     (1 - (λ.re / ‖λ‖) ^ 2) - quadratic λ μmax =
       ((2 * μmax - γ) ^ 2 / (2 * γ)) * λ.re := by
-  sorry
+  have hnorm := mem_hilgerCircle_norm_sq hγ hλ
+  rw [quadratic_eq]
+  by_cases hz : ‖λ‖ = 0
+  · have hλ0 : λ = 0 := norm_eq_zero.mp hz
+    subst λ
+    simp
+  · field_simp [hz, hγ.ne']
+    nlinarith
 
 noncomputable def IsMeanStationary (T : TimeScale) (δ : ℝ) : Prop :=
   ∃ K : ℝ, 0 ≤ K ∧ ∀ u ∈ (T : Set ℝ), ∀ v ∈ (T : Set ℝ), u ≤ v →
