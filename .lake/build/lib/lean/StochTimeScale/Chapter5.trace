@@ -1,0 +1,66 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["1704dbd0cce160ec.olean"],
+  "m": false,
+  "i": "9062c17139589b2a.ilean",
+  "c": "16faba93ca814725.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/Cli/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/batteries/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/Qq/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/aesop/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/importGraph/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/plausible/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/mathlib/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/packages/TimeScales/.lake/build/lib/lean:/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean /home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/StochTimeScale/Chapter5.lean -o /home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/build/lib/lean/StochTimeScale/Chapter5.olean -i /home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/build/lib/lean/StochTimeScale/Chapter5.ilean -c /home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/build/ir/StochTimeScale/Chapter5.c --setup /home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/.lake/build/ir/StochTimeScale/Chapter5.setup.json --json",
+   "level": "trace"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:22:69: This simp argument is unused:\n  zero_mul\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, add_zero, zero_add]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:23:26: This simp argument is unused:\n  add_zero\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, mul_zero, sub_zero, zero_add]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:23:36: This simp argument is unused:\n  zero_add\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, mul_zero, sub_zero, add_zero]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:49:69: This simp argument is unused:\n  zero_mul\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, add_zero, zero_add]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:50:26: This simp argument is unused:\n  add_zero\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, mul_zero, sub_zero, zero_add]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:50:36: This simp argument is unused:\n  zero_add\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, mul_zero, sub_zero, add_zero]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message":
+   "StochTimeScale/Chapter5.lean:98:20: This simp argument is unused:\n  Complex.mul_im\n\nHint: Omit it from the simp argument list.\n  [apply] simp [quadratic, Complex.sq_norm, Complex.normSq_add, Complex.normSq_ofReal, Complex.mul_re]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`",
+   "level": "warning"},
+  {"message": "StochTimeScale/Chapter5.lean:110:6: declaration uses `sorry`",
+   "level": "warning"},
+  {"message": "StochTimeScale/Chapter5.lean:118:6: declaration uses `sorry`",
+   "level": "warning"},
+  {"message": "StochTimeScale/Chapter5.lean:128:6: declaration uses `sorry`",
+   "level": "warning"},
+  {"message": "StochTimeScale/Chapter5.lean:138:6: declaration uses `sorry`",
+   "level": "warning"},
+  {"message": "StochTimeScale/Chapter5.lean:151:8: declaration uses `sorry`",
+   "level": "warning"},
+  {"message": "StochTimeScale/Chapter5.lean:156:8: declaration uses `sorry`",
+   "level": "warning"}],
+ "inputs":
+ [["deps",
+   [["«stochastic-timescales»/StochTimeScale:extraDep",
+     [["@«stochastic-timescales»:extraDep", "00000000000006bb"]]],
+    ["imports",
+     [["TimeScales transitive imports (legacy)", "a5f1c57de9e3649d"],
+      ["TimeScales:importAllArts", "3fb6083252f1e64a"]]]]],
+  ["libs",
+   [["import dynlibs", "00000000000006bb"],
+    ["package external libraries", "00000000000006bb"],
+    ["module dynlibs", "00000000000006bb"],
+    ["module plugins", "00000000000006bb"]]],
+  ["Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+   "bd5dd4b1191d6a49"],
+  ["/home/runner/work/stochastic-timescales-lean/stochastic-timescales-lean/StochTimeScale/Chapter5.lean",
+   "88014514a8671cb7"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: StochTimeScale.Chapter5", "745ef30fd218b29a"],
+  ["Package.id?: (some stochastic-timescales)", "e425d468118af015"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "7c97830a4f35a141"}
