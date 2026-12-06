@@ -40,6 +40,18 @@ noncomputable def stochasticStabilityRegion
     (P : Measure Ω) (graininess : Ω → ℝ) : Set ℂ :=
   {z | ∫ ω, Real.log ‖(1 : ℂ) + z * (graininess ω : ℂ)‖ ∂P < 0}
 
+/-- Integrability hypotheses needed for the continuous-time rate in
+Theorem 3.1: finite, strictly positive mean graininess and integrable
+logarithmic growth. -/
+def HasTheorem31Integrability (P : Measure Ω) [IsProbabilityMeasure P]
+    (graininess : Ω → ℝ) (lam : ℝ → ℂ) : Prop :=
+  Integrable graininess P ∧
+    0 < ∫ ω, graininess ω ∂P ∧
+    Integrable
+      (fun ω ↦ Real.log
+        ‖(1 : ℂ) + (graininess ω : ℂ) * lam (graininess ω)‖) P ∧
+    ∀ᵐ ω ∂P, 0 < graininess ω
+
 /-- The sample average of scalar logarithmic one-step growth through step `n`.
 -/
 noncomputable def scalarLogGrowthAverage
@@ -47,12 +59,23 @@ noncomputable def scalarLogGrowthAverage
   (∑ k ∈ Finset.range n,
     Real.log ‖(1 : ℂ) + (graininess ω k : ℂ) * lam (graininess ω k)‖) / n
 
+/-- An almost-sure upper bound on elapsed time per step. This hypothesis is
+needed to turn a negative step-index growth rate into decay in elapsed time,
+as required by the continuous-time conclusions in Corollaries 3.2 and 3.3. -/
+def HasBoundedAsymptoticTimeGrowth (P : Measure Ω) [IsProbabilityMeasure P]
+    (graininess : Ω → ℕ → ℝ) : Prop :=
+  ∀ᵐ ω ∂P, ∃ M : ℝ, 0 < M ∧
+    ∀ᶠ n in atTop,
+      (∑ k ∈ Finset.range n, graininess ω k) / n ≤ M
+
 /-- The strong-law hypothesis for the logarithmic increments in Theorem 3.1.
 This isolates the analytic probability step from the subsequent stability
 argument. -/
-def HasScalarLogStrongLaw (P : Measure Ω) (graininess : Ω → ℕ → ℝ)
-    (lam : ℝ → ℂ) : Prop :=
-  ∀ᵐ ω ∂P,
+def HasScalarLogStrongLaw (P : Measure Ω) [IsProbabilityMeasure P]
+    (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ) : Prop :=
+  IsIIDGraininess P graininess ∧
+    HasTheorem31Integrability P (fun ω ↦ graininess ω 0) lam ∧
+    ∀ᵐ ω ∂P,
     Tendsto (fun n ↦ scalarLogGrowthAverage graininess lam ω n) atTop
       (nhds (scalarLogGrowth P (fun ω ↦ graininess ω 0) lam))
 
@@ -60,13 +83,14 @@ def HasScalarLogStrongLaw (P : Measure Ω) (graininess : Ω → ℕ → ℝ)
 strong-law hypothesis, gives an almost-sure strictly negative sample growth
 rate eventually. -/
 theorem theorem_3_1_slln_decay_rate
-    (P : Measure Ω) (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
     (hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0)
     (hslln : HasScalarLogStrongLaw P graininess lam) :
     ∀ᵐ ω ∂P, ∃ α : ℝ, 0 < α ∧
       ∀ᶠ n in atTop,
         scalarLogGrowthAverage graininess lam ω n < -α := by
-  filter_upwards [hslln] with ω hω
+  filter_upwards [hslln.2.2] with ω hω
   refine ⟨-(scalarLogGrowth P (fun ω ↦ graininess ω 0) lam) / 2, by linarith, ?_⟩
   have hthreshold :
       scalarLogGrowth P (fun ω ↦ graininess ω 0) lam <
@@ -114,6 +138,14 @@ section Lyapunov
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- Every entry of the graininess-scaled random coefficient has a finite
+second moment, the L² hypothesis used for stochastic Lyapunov equations. -/
+def HasSquareIntegrableGraininessCoefficient (P : Measure Ω)
+    [IsProbabilityMeasure P] (graininess : Ω → ℝ)
+    (A : ℝ → Matrix ι ι ℝ) : Prop :=
+  ∀ i j, Integrable
+    (fun ω ↦ (((graininess ω) • A (graininess ω)) i j) ^ 2) P
+
 /-- The algebraic one-step change in a quadratic Lyapunov matrix. -/
 def oneStepLyapunovIncrement (B P : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   B.transpose * P + P * B + B.transpose * P * B
@@ -138,16 +170,24 @@ theorem oneStepAdjointLyapunovIncrement_eq_update (B P : Matrix ι ι ℝ) :
 
 /-- The stochastic Lyapunov operator from Theorem 3.2, integrated entrywise. -/
 noncomputable def stochasticLyapunovOperator
-    (P : Measure Ω) (graininess : Ω → ℝ)
-    (A : ℝ → Matrix ι ι ℝ) (Q : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+    (P : Measure Ω) [IsProbabilityMeasure P] (graininess : Ω → ℝ)
+    (A : ℝ → Matrix ι ι ℝ) (Q : Matrix ι ι ℝ)
+    (_hL2 : HasSquareIntegrableGraininessCoefficient P graininess A)
+    (_hIntegrable : ∀ i j, Integrable
+      (fun ω ↦ oneStepLyapunovIncrement
+        ((graininess ω) • A (graininess ω)) Q i j) P) : Matrix ι ι ℝ :=
   Matrix.of fun i j ↦
     ∫ ω, oneStepLyapunovIncrement
       ((graininess ω) • A (graininess ω)) Q i j ∂P
 
 /-- The adjoint stochastic Lyapunov operator from Theorem 3.2, integrated entrywise. -/
 noncomputable def stochasticAdjointLyapunovOperator
-    (P : Measure Ω) (graininess : Ω → ℝ)
-    (A : ℝ → Matrix ι ι ℝ) (Q : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+    (P : Measure Ω) [IsProbabilityMeasure P] (graininess : Ω → ℝ)
+    (A : ℝ → Matrix ι ι ℝ) (Q : Matrix ι ι ℝ)
+    (_hL2 : HasSquareIntegrableGraininessCoefficient P graininess A)
+    (_hIntegrable : ∀ i j, Integrable
+      (fun ω ↦ oneStepAdjointLyapunovIncrement
+        ((graininess ω) • A (graininess ω)) Q i j) P) : Matrix ι ι ℝ :=
   Matrix.of fun i j ↦
     ∫ ω, oneStepAdjointLyapunovIncrement
       ((graininess ω) • A (graininess ω)) Q i j ∂P
