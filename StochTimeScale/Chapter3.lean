@@ -1,4 +1,5 @@
 import StochTimeScale.Chapter2
+import Mathlib.Data.Matrix.Basic
 
 namespace StochTimeScale
 
@@ -8,14 +9,14 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- The expected logarithmic one-step growth in Theorem 3.1. -/
 noncomputable def scalarLogGrowth
-    (P : Measure Ω) (graininess : Ω → ℝ) (λ : ℝ → ℂ) : ℝ :=
-  ∫ ω, Real.log ‖(1 : ℂ) + (graininess ω : ℂ) * λ (graininess ω) ∂P
+    (P : Measure Ω) (graininess : Ω → ℝ) (lam : ℝ → ℂ) : ℝ :=
+  ∫ ω, Real.log ‖(1 : ℂ) + (graininess ω : ℂ) * lam (graininess ω)‖ ∂P
 
 /-- The set of constant scalar coefficients satisfying the logarithmic
 criterion in Definition 3.1. -/
 noncomputable def stochasticStabilityRegion
     (P : Measure Ω) (graininess : Ω → ℝ) : Set ℂ :=
-  {z | ∫ ω, Real.log ‖(1 : ℂ) + z * (graininess ω : ℂ) ∂P < 0}
+  {z | ∫ ω, Real.log ‖(1 : ℂ) + z * (graininess ω : ℂ)‖ ∂P < 0}
 
 section Lyapunov
 
@@ -30,19 +31,21 @@ in Theorem 3.2. -/
 def oneStepAdjointLyapunovIncrement (B P : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   B * P + P * B.transpose + B * P * B.transpose
 
-/-- The stochastic Lyapunov operator from Theorem 3.2. -/
+/-- The stochastic Lyapunov operator from Theorem 3.2, integrated entrywise. -/
 noncomputable def stochasticLyapunovOperator
     (P : Measure Ω) (graininess : Ω → ℝ)
     (A : ℝ → Matrix ι ι ℝ) (Q : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
-  ∫ ω, oneStepLyapunovIncrement
-    ((graininess ω) • A (graininess ω)) Q ∂P
+  Matrix.of fun i j ↦
+    ∫ ω, oneStepLyapunovIncrement
+      ((graininess ω) • A (graininess ω)) Q i j ∂P
 
-/-- The adjoint stochastic Lyapunov operator from Theorem 3.2. -/
+/-- The adjoint stochastic Lyapunov operator from Theorem 3.2, integrated entrywise. -/
 noncomputable def stochasticAdjointLyapunovOperator
     (P : Measure Ω) (graininess : Ω → ℝ)
     (A : ℝ → Matrix ι ι ℝ) (Q : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
-  ∫ ω, oneStepAdjointLyapunovIncrement
-    ((graininess ω) • A (graininess ω)) Q ∂P
+  Matrix.of fun i j ↦
+    ∫ ω, oneStepAdjointLyapunovIncrement
+      ((graininess ω) • A (graininess ω)) Q i j ∂P
 
 end Lyapunov
 

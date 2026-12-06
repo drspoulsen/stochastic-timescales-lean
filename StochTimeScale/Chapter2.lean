@@ -1,4 +1,4 @@
-import StochTimeScale.Chapter5
+import TimeScales
 
 namespace StochTimeScale
 
