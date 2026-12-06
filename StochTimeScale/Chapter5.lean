@@ -379,7 +379,7 @@ private lemma cylinder_real_local_lower_bound {T : TimeScale} {z : ℂ} {t γ μ
     (hμmin : 0 ≤ μmin) (hμminγ : μmin < γ) (hγ : 0 < γ)
     (hγmax : γ < μmax)
     (hμ : μmin ≤ T.μ t ∧ T.μ t ≤ μmax)
-    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hz : z ∈ hilgerCircle γ) (_hz0 : z ≠ 0)
     (hm : 0 < 1 - (z.re / ‖z‖) ^ 2) :
     2 * (TimeScale.cylinder (T.μ t) z).re ≥
       (2 * z.re + ‖z‖ ^ 2 * T.μ t) /
@@ -844,13 +844,16 @@ theorem not_mem_expStability_of_mem_hilgerCircle
     change ¬ limsup G atTop < 0
     linarith
   have hnotReal : z ∉ Complex.ofReal '' expStabilityReal T := by
-    rintro ⟨r, hr⟩
+    rintro ⟨r, _, hr⟩
     exact hz_nonreal (by rw [← hr]; simp)
   refine ⟨?_, ?_⟩
   · simpa [G] using hlim
   · change z ∉ expStabilityComplex T t₀ ∪
       (Complex.ofReal '' expStabilityReal T)
-    exact not_mem_union.mpr ⟨hnotComplex, hnotReal⟩
+    intro h
+    rcases h with h | h
+    · exact hnotComplex h
+    · exact hnotReal h
 
 private lemma deltaExp_norm_le_mean_stationary {T : TimeScale} {u v δ K : ℝ}
     {z : ℂ} (hreg : T.IsRegressive (fun _ ↦ z))
