@@ -1,11 +1,33 @@
 import StochTimeScale.Chapter2
+import StochTimeScale.Chapter5
 import Mathlib.Data.Matrix.Basic
+import Mathlib.Tactic.NoncommRing
 
 namespace StochTimeScale
 
 open MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω]
+
+/-- An i.i.d. graininess sequence on a probability space, stated through
+measurability, equality of one-dimensional distributions, and finite-event
+independence. -/
+def IsIIDGraininess (P : Measure Ω) [IsProbabilityMeasure P]
+    (graininess : Ω → ℕ → ℝ) : Prop :=
+  (∀ n, Measurable fun ω ↦ graininess ω n) ∧
+    (∀ i j s, MeasurableSet s →
+      P {ω | graininess ω i ∈ s} = P {ω | graininess ω j ∈ s}) ∧
+    (∀ (I : Finset ℕ) (events : ℕ → Set ℝ),
+      (∀ i ∈ I, MeasurableSet (events i)) →
+        P {ω | ∀ i ∈ I, graininess ω i ∈ events i} =
+          ∏ i ∈ I, P {ω | graininess ω i ∈ events i})
+
+/-- A probability space with an i.i.d. positive graininess process, the
+stochastic time-scale setup used in Chapter 3. -/
+structure StochasticTimeScale (P : Measure Ω) [IsProbabilityMeasure P] where
+  graininess : Ω → ℕ → ℝ
+  positive : ∀ ω n, 0 < graininess ω n
+  iid : IsIIDGraininess P graininess
 
 /-- The expected logarithmic one-step growth in Theorem 3.1. -/
 noncomputable def scalarLogGrowth
@@ -17,6 +39,76 @@ criterion in Definition 3.1. -/
 noncomputable def stochasticStabilityRegion
     (P : Measure Ω) (graininess : Ω → ℝ) : Set ℂ :=
   {z | ∫ ω, Real.log ‖(1 : ℂ) + z * (graininess ω : ℂ)‖ ∂P < 0}
+
+/-- The sample average of scalar logarithmic one-step growth through step `n`.
+-/
+noncomputable def scalarLogGrowthAverage
+    (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ) (ω : Ω) (n : ℕ) : ℝ :=
+  (∑ k ∈ Finset.range n,
+    Real.log ‖(1 : ℂ) + (graininess ω k : ℂ) * lam (graininess ω k)‖) / n
+
+/-- The strong-law hypothesis for the logarithmic increments in Theorem 3.1.
+This isolates the analytic probability step from the subsequent stability
+argument. -/
+def HasScalarLogStrongLaw (P : Measure Ω) (graininess : Ω → ℕ → ℝ)
+    (lam : ℝ → ℂ) : Prop :=
+  ∀ᵐ ω ∂P,
+    Tendsto (fun n ↦ scalarLogGrowthAverage graininess lam ω n) atTop
+      (nhds (scalarLogGrowth P (fun ω ↦ graininess ω 0) lam))
+
+/-- The negative expected logarithmic growth in Theorem 3.1, together with the
+strong-law hypothesis, gives an almost-sure strictly negative sample growth
+rate eventually. -/
+theorem theorem_3_1_slln_decay_rate
+    (P : Measure Ω) (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
+    (hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0)
+    (hslln : HasScalarLogStrongLaw P graininess lam) :
+    ∀ᵐ ω ∂P, ∃ α : ℝ, 0 < α ∧
+      ∀ᶠ n in atTop,
+        scalarLogGrowthAverage graininess lam ω n < -α := by
+  filter_upwards [hslln] with ω hω
+  refine ⟨-(scalarLogGrowth P (fun ω ↦ graininess ω 0) lam) / 2, by linarith, ?_⟩
+  have hthreshold :
+      scalarLogGrowth P (fun ω ↦ graininess ω 0) lam <
+        scalarLogGrowth P (fun ω ↦ graininess ω 0) lam / 2 := by
+    linarith
+  have hevent := hω.eventually (Iio_mem_nhds hthreshold)
+  convert hevent using 1 <;> ring
+
+/-- The deterministic one-step stability region for constant graininess. -/
+def deterministicOneStepRegion (γ : ℝ) : Set ℂ :=
+  {z | ‖(1 : ℂ) + (γ : ℂ) * z‖ < 1}
+
+/-- For positive constant graininess, the deterministic one-step contraction
+region is the Hilger disc. -/
+theorem deterministicOneStepRegion_eq_hilgerDisc {γ : ℝ} (hγ : 0 < γ) :
+    deterministicOneStepRegion γ = hilgerDisc γ := by
+  ext z
+  have hnorm :
+      ‖(1 : ℂ) + (γ : ℂ) * z‖ ^ 2 =
+        1 + 2 * z.re * γ + ‖z‖ ^ 2 * γ ^ 2 := by
+    simpa [quadratic_eq, quadratic, mul_comm, mul_left_comm, mul_assoc] using
+      quadratic_eq z γ
+  have hfactor :
+      1 + 2 * z.re * γ + ‖z‖ ^ 2 * γ ^ 2 =
+        1 + γ * (2 * z.re + ‖z‖ ^ 2 * γ) := by ring
+  constructor
+  · intro hz
+    have hsquare : ‖(1 : ℂ) + (γ : ℂ) * z‖ ^ 2 < 1 := by
+      nlinarith [norm_nonneg ((1 : ℂ) + (γ : ℂ) * z)]
+    rw [hnorm, hfactor] at hsquare
+    have hnegative : γ * (2 * z.re + ‖z‖ ^ 2 * γ) < 0 := by linarith
+    exact (mem_hilgerDisc_iff hγ z).2
+      ((mul_neg_iff_of_pos_left hγ).mp hnegative)
+  · intro hz
+    have hnegative := (mem_hilgerDisc_iff hγ z).1 hz
+    have hsquare : ‖(1 : ℂ) + (γ : ℂ) * z‖ ^ 2 < 1 := by
+      rw [hnorm, hfactor]
+      have hprod :
+          γ * (2 * z.re + ‖z‖ ^ 2 * γ) < 0 :=
+        mul_neg_of_pos_of_neg hγ hnegative
+      linarith
+    nlinarith [norm_nonneg ((1 : ℂ) + (γ : ℂ) * z)]
 
 section Lyapunov
 
@@ -30,6 +122,19 @@ def oneStepLyapunovIncrement (B P : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
 in Theorem 3.2. -/
 def oneStepAdjointLyapunovIncrement (B P : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   B * P + P * B.transpose + B * P * B.transpose
+
+/-- Expanding the quadratic Lyapunov function after one state update gives
+the increment used in the stochastic time-scale Lyapunov equation. -/
+theorem oneStepLyapunovIncrement_eq_update (B P : Matrix ι ι ℝ) :
+    (1 + B).transpose * P * (1 + B) - P =
+      oneStepLyapunovIncrement B P := by
+  noncomm_ring
+
+/-- The corresponding expansion for the covariance/second-moment update. -/
+theorem oneStepAdjointLyapunovIncrement_eq_update (B P : Matrix ι ι ℝ) :
+    (1 + B) * P * (1 + B).transpose - P =
+      oneStepAdjointLyapunovIncrement B P := by
+  noncomm_ring
 
 /-- The stochastic Lyapunov operator from Theorem 3.2, integrated entrywise. -/
 noncomputable def stochasticLyapunovOperator
