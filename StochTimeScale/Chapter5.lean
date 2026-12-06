@@ -586,7 +586,7 @@ private lemma hilgerCircle_radius_positive
     (hεsmall : ε <
       (δ / γ - 1) /
         ((μmax / γ - 1) *
-          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)))
+          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ))))
     (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0) (hx : -ε < z.re) :
     ε < 2 / γ ∧ 0 < 1 - (z.re / ‖z‖) ^ 2 := by
   let D := 2 * μmax * (1 - δ / γ) +
@@ -650,31 +650,18 @@ private lemma hilgerCircle_radius_positive
   · nlinarith
 
 private lemma hilgerCircle_nonreal
-    {γ : ℝ} {z : ℂ} (hγ : 0 < γ)
-    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    {γ : ℝ} {z : ℂ} (_hγ : 0 < γ)
+    (_hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
     (hm : 0 < 1 - (z.re / ‖z‖) ^ 2) : z.im ≠ 0 := by
   intro him
-  have hcircle := (mem_hilgerCircle_iff hγ).mp hz
   have hs := Complex.sq_norm z
   rw [Complex.normSq_apply, him] at hs
   have hnormReal : ‖z‖ ^ 2 = z.re ^ 2 := by nlinarith [hs]
-  have hfactor : z.re * (2 + z.re * γ) = 0 := by
-    rw [hnormReal] at hcircle
-    nlinarith [hcircle]
-  rcases mul_eq_zero.mp hfactor with hxzero | hxeq
-  · apply hz0
-    ext <;> simp [hxzero, him]
-  · have hzero : 1 - (z.re / ‖z‖) ^ 2 = 0 := by
-      have hzmul : z.re * γ = -2 := by linarith [hxeq]
-      have hratio : (z.re / ‖z‖) ^ 2 = 1 := by
-        rw [div_pow]
-        have hnormsqpos : 0 < ‖z‖ ^ 2 := sq_pos_of_pos hnormpos
-        have hnormsqne : ‖z‖ ^ 2 ≠ 0 := hnormsqpos.ne'
-        field_simp [hnormsqne]
-        nlinarith [hnormReal]
-      rw [hratio]
-      norm_num
-    exact (ne_of_gt hm) hzero
+  have hnormsqne : ‖z‖ ^ 2 ≠ 0 :=
+    (sq_pos_of_pos (norm_pos_iff.mpr hz0)).ne'
+  have hratio : (z.re / ‖z‖) ^ 2 = 1 := by
+    rw [div_pow, ← hnormReal, div_self hnormsqne]
+  linarith
 
 private lemma cylinder_integral_upper_eventually
     {T : TimeScale} {t₀ μmax : ℝ} {z : ℂ}
@@ -702,16 +689,12 @@ private lemma cylinder_integral_upper_eventually
       T.deltaIntegral
           (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) ≤
         (z.re + ‖z‖ ^ 2 * μmax / 2) * ((u : ℝ) - t₀) := by
-    calc
-      _ ≤ z.re * ((u : ℝ) - t₀) +
-          (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) := hcyl
-      _ = (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) +
-          z.re * ((u : ℝ) - t₀) := by ring
-      _ ≤ (‖z‖ ^ 2 / 2) * (μmax * ((u : ℝ) - t₀)) +
-          z.re * ((u : ℝ) - t₀) :=
-        add_le_add_right (mul_le_mul_of_nonneg_left hmu' hcoeff)
-          (z.re * ((u : ℝ) - t₀))
-      _ = _ := by ring
+    have hmul := mul_le_mul_of_nonneg_left hmu' hcoeff
+    have hring :
+        z.re * ((u : ℝ) - t₀) + (‖z‖ ^ 2 / 2) *
+            (μmax * ((u : ℝ) - t₀)) =
+          (z.re + ‖z‖ ^ 2 * μmax / 2) * ((u : ℝ) - t₀) := by ring
+    linarith [hcyl, hmul, hring]
   rw [div_le_iff₀ hden]
   exact hbound
 
