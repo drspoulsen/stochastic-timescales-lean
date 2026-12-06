@@ -5,7 +5,7 @@ import Mathlib.Tactic.NoncommRing
 
 namespace StochTimeScale
 
-open MeasureTheory
+open Filter MeasureTheory Set Topology
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
@@ -97,7 +97,7 @@ theorem theorem_3_1_slln_decay_rate
         scalarLogGrowth P (fun ω ↦ graininess ω 0) lam / 2 := by
     linarith
   have hevent := hω.eventually (Iio_mem_nhds hthreshold)
-  convert hevent using 1 <;> ring
+  simpa [neg_div, neg_neg] using hevent
 
 /-- The deterministic one-step stability region for constant graininess. -/
 def deterministicOneStepRegion (γ : ℝ) : Set ℂ :=
@@ -160,12 +160,14 @@ the increment used in the stochastic time-scale Lyapunov equation. -/
 theorem oneStepLyapunovIncrement_eq_update (B P : Matrix ι ι ℝ) :
     (1 + B).transpose * P * (1 + B) - P =
       oneStepLyapunovIncrement B P := by
+  simp [oneStepLyapunovIncrement, Matrix.transpose_add, Matrix.transpose_one]
   noncomm_ring
 
 /-- The corresponding expansion for the covariance/second-moment update. -/
 theorem oneStepAdjointLyapunovIncrement_eq_update (B P : Matrix ι ι ℝ) :
     (1 + B) * P * (1 + B).transpose - P =
       oneStepAdjointLyapunovIncrement B P := by
+  simp [oneStepAdjointLyapunovIncrement, Matrix.transpose_add, Matrix.transpose_one]
   noncomm_ring
 
 /-- The stochastic Lyapunov operator from Theorem 3.2, integrated entrywise. -/
