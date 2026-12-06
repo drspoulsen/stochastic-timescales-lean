@@ -578,8 +578,144 @@ private lemma deltaIntegral_cylinder_le {T : TimeScale} {z : ℂ}
   rw [hsplit] at hmono
   exact hmono
 
+private lemma hilgerCircle_radius_positive
+    {γ δ μmax ε : ℝ} {z : ℂ}
+    (hγ : 0 < γ) (hγδ : γ < δ) (hδmax : δ ≤ μmax)
+    (hd : 0 < 2 * μmax * (1 - δ / γ) +
+      (2 * μmax - γ) ^ 2 / (2 * γ))
+    (hεsmall : ε <
+      (δ / γ - 1) /
+        ((μmax / γ - 1) *
+          (2 * μmax * (1 - δ / γ) + (2 * μmax - γ) ^ 2 / (2 * γ)))
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0) (hx : -ε < z.re) :
+    ε < 2 / γ ∧ 0 < 1 - (z.re / ‖z‖) ^ 2 := by
+  let D := 2 * μmax * (1 - δ / γ) +
+    (2 * μmax - γ) ^ 2 / (2 * γ)
+  let q := μmax / γ - 1
+  have hγmax : γ < μmax := hγδ.trans_le hδmax
+  have hDform : D = γ / 2 + 2 * μmax * (μmax - δ) / γ := by
+    dsimp [D]
+    field_simp [hγ.ne']
+    ring
+  have hDlower : γ / 2 ≤ D := by
+    rw [hDform]
+    have hμmaxpos : 0 < μmax := hγ.trans hγmax
+    have hterm : 0 ≤ 2 * μmax * (μmax - δ) / γ :=
+      div_nonneg (mul_nonneg (le_of_lt (mul_pos (by norm_num) hμmaxpos))
+        (sub_nonneg.mpr hδmax)) (le_of_lt hγ)
+    linarith
+  have hqpos : 0 < q := by
+    dsimp [q]
+    rw [sub_pos]
+    apply (lt_div_iff₀ hγ).2
+    change 1 * γ < μmax
+    nlinarith [hγmax]
+  have hpq : δ / γ - 1 ≤ q := by
+    dsimp [q]
+    have hdiv : δ / γ ≤ μmax / γ :=
+      (div_le_div_iff₀ hγ hγ).2
+        (mul_le_mul_of_nonneg_right hδmax hγ.le)
+    linarith
+  have hqD : q * γ ≤ 2 * q * D := by
+    have hmul := mul_le_mul_of_nonneg_left hDlower hqpos.le
+    nlinarith [hmul]
+  have hqbound : q ≤ (2 / γ) * (q * D) := by
+    rw [show (2 / γ) * (q * D) = (2 * q * D) / γ by ring]
+    exact (le_div_iff₀ hγ).2 (by simpa [mul_assoc] using hqD)
+  have hthreshold :
+      (δ / γ - 1) / (q * D) ≤ 2 / γ := by
+    apply (div_le_iff₀ (mul_pos hqpos hd)).2
+    exact hpq.trans hqbound
+  have hεradius : ε < 2 / γ := by
+    have h := lt_of_lt_of_le hεsmall hthreshold
+    simpa [q, D] using h
+  have hnormpos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  have hratio : (z.re / ‖z‖) ^ 2 = -(z.re * γ) / 2 := by
+    have hnorm := mem_hilgerCircle_norm_sq hγ hz
+    have hnormRe := congrArg (fun r : ℝ ↦ r * z.re) hnorm
+    field_simp [hnormpos.ne', hγ.ne']
+    field_simp [hγ.ne'] at hnormRe
+    nlinarith [hnormRe]
+  have hmform : 1 - (z.re / ‖z‖) ^ 2 = 1 + z.re * γ / 2 := by
+    rw [hratio]
+    ring
+  have hxlower : -(2 / γ) < z.re := (neg_lt_neg hεradius).trans hx
+  have hmul : -2 < z.re * γ := by
+    calc
+      -2 = -(2 / γ) * γ := by field_simp [hγ.ne']
+      _ < z.re * γ := mul_lt_mul_of_pos_right hxlower hγ
+  rw [hmform]
+  constructor
+  · exact hεradius
+  · nlinarith
+
+private lemma hilgerCircle_nonreal
+    {γ : ℝ} {z : ℂ} (hγ : 0 < γ)
+    (hz : z ∈ hilgerCircle γ) (hz0 : z ≠ 0)
+    (hm : 0 < 1 - (z.re / ‖z‖) ^ 2) : z.im ≠ 0 := by
+  intro him
+  have hcircle := (mem_hilgerCircle_iff hγ).mp hz
+  have hs := Complex.sq_norm z
+  rw [Complex.normSq_apply, him] at hs
+  have hnormReal : ‖z‖ ^ 2 = z.re ^ 2 := by nlinarith [hs]
+  have hfactor : z.re * (2 + z.re * γ) = 0 := by
+    rw [hnormReal] at hcircle
+    nlinarith [hcircle]
+  rcases mul_eq_zero.mp hfactor with hxzero | hxeq
+  · apply hz0
+    ext <;> simp [hxzero, him]
+  · have hzero : 1 - (z.re / ‖z‖) ^ 2 = 0 := by
+      have hzmul : z.re * γ = -2 := by linarith [hxeq]
+      have hratio : (z.re / ‖z‖) ^ 2 = 1 := by
+        rw [div_pow]
+        have hnormsqpos : 0 < ‖z‖ ^ 2 := sq_pos_of_pos hnormpos
+        have hnormsqne : ‖z‖ ^ 2 ≠ 0 := hnormsqpos.ne'
+        field_simp [hnormsqne]
+        nlinarith [hnormReal]
+      rw [hratio]
+      norm_num
+    exact (ne_of_gt hm) hzero
+
+private lemma cylinder_integral_upper_eventually
+    {T : TimeScale} {t₀ μmax : ℝ} {z : ℂ}
+    (ht₀ : t₀ ∈ (T : Set ℝ))
+    (hμ : ∀ t ∈ (T : Set ℝ), T.μ t ≤ μmax)
+    (hreg : T.IsRegressive (fun _ ↦ z))
+    (huEventually : ∀ᶠ u : T in atTop, t₀ < (u : ℝ)) :
+    ∀ᶠ u : T in atTop,
+      T.deltaIntegral
+        (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
+          ((u : ℝ) - t₀) ≤ z.re + ‖z‖ ^ 2 * μmax / 2 := by
+  filter_upwards [huEventually] with u hu
+  have hden : 0 < (u : ℝ) - t₀ := sub_pos.mpr hu
+  have hmu := T.deltaIntegral_mono T.isRdContinuous_mu
+    (isRdContinuous_const T μmax) ht₀ u.property hu.le (by
+      intro t ht
+      exact hμ t ht.1)
+  rw [T.deltaIntegral_const ht₀ u.property μmax] at hmu
+  have hmu' :
+      T.deltaIntegral T.μ t₀ (u : ℝ) ≤ μmax * ((u : ℝ) - t₀) := by
+    simpa [smul_eq_mul, mul_comm] using hmu
+  have hcyl := deltaIntegral_cylinder_le hreg ht₀ u.property hu.le
+  have hcoeff : 0 ≤ ‖z‖ ^ 2 / 2 := by positivity
+  have hbound :
+      T.deltaIntegral
+          (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) ≤
+        (z.re + ‖z‖ ^ 2 * μmax / 2) * ((u : ℝ) - t₀) := by
+    calc
+      _ ≤ z.re * ((u : ℝ) - t₀) +
+          (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) := hcyl
+      _ = (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) +
+          z.re * ((u : ℝ) - t₀) := by ring
+      _ ≤ (‖z‖ ^ 2 / 2) * (μmax * ((u : ℝ) - t₀)) +
+          z.re * ((u : ℝ) - t₀) :=
+        add_le_add_right (mul_le_mul_of_nonneg_left hmu' hcoeff)
+          (z.re * ((u : ℝ) - t₀))
+      _ = _ := by ring
+  rw [div_le_iff₀ hden]
+  exact hbound
+
 set_option linter.style.haveILetI false
-set_option maxHeartbeats 600000
 
 /-- Near a Hilger circle of curvature below the average graininess, the
 cylinder-integral growth has nonnegative limsup. Thus the local part of the
@@ -609,12 +745,6 @@ theorem not_mem_expStability_of_mem_hilgerCircle
   letI : Nonempty T := ⟨⟨t₀, ht₀⟩⟩
   have hγmax : γ < μmax := hγδ.trans_le hδmax
   have hnormpos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
-  have hnorm := mem_hilgerCircle_norm_sq hγ hz
-  have hnormRe := congrArg (fun r : ℝ ↦ r * z.re) hnorm
-  have hratio : (z.re / ‖z‖) ^ 2 = -(z.re * γ) / 2 := by
-    field_simp [hnormpos.ne', hγ.ne']
-    field_simp [hγ.ne'] at hnormRe
-    nlinarith [hnormRe]
   let m := 1 - (z.re / ‖z‖) ^ 2
   let M := quadratic z μmax
   let b := 2 * z.re + ‖z‖ ^ 2 * μmax
@@ -623,58 +753,8 @@ theorem not_mem_expStability_of_mem_hilgerCircle
   let d := ‖z‖ ^ 2 / m
   let P := M * (2 * z.re + ‖z‖ ^ 2 * δ) + (m - M) * b
   let η := P / (2 * M * ‖z‖ ^ 2)
-  let D := 2 * μmax * (1 - δ / γ) +
-    (2 * μmax - γ) ^ 2 / (2 * γ)
-  let q := μmax / γ - 1
-  have hDform : D = γ / 2 + 2 * μmax * (μmax - δ) / γ := by
-    dsimp [D]
-    field_simp [hγ.ne']
-    ring
-  have hDlower : γ / 2 ≤ D := by
-    rw [hDform]
-    have hμmaxpos : 0 < μmax := hγ.trans hγmax
-    have hterm : 0 ≤ 2 * μmax * (μmax - δ) / γ :=
-      div_nonneg (mul_nonneg (by positivity)
-        (sub_nonneg.mpr hδmax)) (le_of_lt hγ)
-    linarith
-  have hqpos : 0 < q := by
-    dsimp [q]
-    rw [sub_pos]
-    apply (lt_div_iff₀ hγ).2
-    change 1 * γ < μmax
-    nlinarith [hγmax]
-  have hpq : δ / γ - 1 ≤ q := by
-    dsimp [q]
-    have hdiv : δ / γ ≤ μmax / γ :=
-      (div_le_div_iff₀ hγ hγ).2
-        (mul_le_mul_of_nonneg_right hδmax hγ.le)
-    linarith
-  have hqD : q * γ ≤ 2 * q * D := by
-    have hmul := mul_le_mul_of_nonneg_left hDlower hqpos.le
-    nlinarith [hmul]
-  have hqbound : q ≤ (2 / γ) * (q * D) := by
-    rw [show (2 / γ) * (q * D) = (2 * q * D) / γ by ring]
-    exact (le_div_iff₀ hγ).2 (by simpa [mul_assoc] using hqD)
-  have hthreshold :
-      (δ / γ - 1) / (q * D) ≤ 2 / γ := by
-    apply (div_le_iff₀ (mul_pos hqpos hd)).2
-    exact hpq.trans hqbound
-  have hεradius : ε < 2 / γ := by
-    have h := lt_of_lt_of_le hεsmall hthreshold
-    simpa [q, D] using h
-  have hmform : m = 1 + z.re * γ / 2 := by
-    dsimp [m]
-    rw [hratio]
-    ring
-  have hxlower : -(2 / γ) < z.re := by
-    exact (neg_lt_neg hεradius).trans hx
-  have hm : 0 < m := by
-    rw [hmform]
-    have hmul : -2 < z.re * γ := by
-      calc
-        -2 = -(2 / γ) * γ := by field_simp [hγ.ne']
-        _ < z.re * γ := mul_lt_mul_of_pos_right hxlower hγ
-    nlinarith
+  have hradius := hilgerCircle_radius_positive hγ hγδ hδmax hd hεsmall hz hz0 hx
+  have hm : 0 < m := by simpa [m] using hradius.2
   have hquadmax := quadratic_bounds hμmin
     (le_of_lt (hμminγ.trans hγmax)) le_rfl hγ hz hμminγ hγmax
   have hM : 0 < M := lt_of_lt_of_le hm hquadmax.1
@@ -733,44 +813,9 @@ theorem not_mem_expStability_of_mem_hilgerCircle
     have hsplit : P / (m * M) - P / (2 * m * M) =
         P / (2 * m * M) := by
       field_simp [hm.ne', hM.ne'] <;> ring
-    nlinarith [hsplit]
-  have hG_upper_eventually : ∀ᶠ u : T in atTop,
-      G u ≤ z.re + ‖z‖ ^ 2 * μmax / 2 := by
-    filter_upwards [huEventually] with u hu
-    have hden : 0 < (u : ℝ) - t₀ := sub_pos.mpr hu
-    have hmu := T.deltaIntegral_mono T.isRdContinuous_mu
-      (isRdContinuous_const T μmax) ht₀ u.property hu.le (by
-        intro t ht
-        exact (hμ t ht.1).2)
-    rw [T.deltaIntegral_const ht₀ u.property μmax] at hmu
-    have hmu' :
-        T.deltaIntegral T.μ t₀ (u : ℝ) ≤
-          μmax * ((u : ℝ) - t₀) := by
-      simpa [smul_eq_mul, mul_comm] using hmu
-    have hcyl := deltaIntegral_cylinder_le hreg ht₀ u.property hu.le
-    have hcoeff : 0 ≤ ‖z‖ ^ 2 / 2 := by positivity
-    have hbound :
-        T.deltaIntegral
-            (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) ≤
-          (z.re + ‖z‖ ^ 2 * μmax / 2) * ((u : ℝ) - t₀) := by
-      calc
-        _ ≤ z.re * ((u : ℝ) - t₀) +
-            (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) := hcyl
-        _ ≤ z.re * ((u : ℝ) - t₀) +
-            (‖z‖ ^ 2 / 2) * (μmax * ((u : ℝ) - t₀)) :=
-          calc
-            _ = (‖z‖ ^ 2 / 2) * T.deltaIntegral T.μ t₀ (u : ℝ) +
-                z.re * ((u : ℝ) - t₀) := by ring
-            _ ≤ (‖z‖ ^ 2 / 2) * (μmax * ((u : ℝ) - t₀)) +
-                z.re * ((u : ℝ) - t₀) :=
-              add_le_add_right (mul_le_mul_of_nonneg_left hmu' hcoeff) _
-            _ = _ := by ring
-        _ = _ := by ring
-    change T.deltaIntegral
-      (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) /
-        ((u : ℝ) - t₀) ≤ _
-    rw [div_le_iff₀ hden]
-    exact hbound
+    linarith [hmul, hsplit]
+  have hG_upper_eventually := cylinder_integral_upper_eventually ht₀
+    (fun t ht ↦ (hμ t ht).2) hreg huEventually
   have hGupper : (atTop : Filter T).IsBoundedUnder (· ≤ ·) G :=
     ⟨z.re + ‖z‖ ^ 2 * μmax / 2, hG_upper_eventually⟩
   have hGfrequent : ∃ᶠ u : T in atTop, 0 ≤ G u := by
@@ -784,13 +829,26 @@ theorem not_mem_expStability_of_mem_hilgerCircle
     have hI := deltaIntegral_cylinder_local_lower ht₀ u.property hu.le hreg
       hμmin hμminγ hγ hγmax hμ hz hz0 hm
     rw [hAeq] at hI
+    have hIalign :
+        (2 * z.re / m + ((m - M) / (m * M)) * b) *
+            ((u : ℝ) - t₀) +
+          (‖z‖ ^ 2 / m) * (A u * ((u : ℝ) - t₀)) =
+        (c + d * A u) * ((u : ℝ) - t₀) := by
+      dsimp [c, d, k, m, M, b]
+      ring
+    have hI' :
+        (c + d * A u) * ((u : ℝ) - t₀) ≤
+          2 * T.deltaIntegral
+            (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) := by
+      rw [← hIalign]
+      exact hI
     have hlower := hFnear hAu
     have hintegral :
         P / (2 * m * M) * ((u : ℝ) - t₀) <
           2 * T.deltaIntegral
             (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) := by
       have hmul := mul_lt_mul_of_pos_right hlower hden
-      nlinarith [hI]
+      exact hmul.trans_le hI'
     have hmarginpos := mul_pos hmargin hden
     have hIpos : 0 < T.deltaIntegral
         (fun t ↦ (TimeScale.cylinder (T.μ t) z).re) t₀ (u : ℝ) := by
@@ -798,24 +856,7 @@ theorem not_mem_expStability_of_mem_hilgerCircle
     exact le_of_lt (div_pos hIpos hden)
   have hlim : 0 ≤ limsup G atTop :=
     le_limsup_of_frequently_le hGfrequent hGupper
-  have hz_nonreal : z.im ≠ 0 := by
-    intro him
-    have hcircle := (mem_hilgerCircle_iff hγ).mp hz
-    have hnormReal : ‖z‖ ^ 2 = z.re ^ 2 := by
-      have hs := Complex.sq_norm z
-      rw [him] at hs
-      nlinarith [hs]
-    have hfactor : z.re * (2 + z.re * γ) = 0 := by
-      rw [hnormReal] at hcircle
-      nlinarith [hcircle]
-    rcases mul_eq_zero.mp hfactor with hxzero | hxeq
-    · apply hz0
-      ext <;> simp [hxzero, him]
-    · have hzero : m = 0 := by
-        have hzmul : z.re * γ = -2 := by linarith [hxeq]
-        rw [hmform, hzmul]
-        norm_num
-      exact (ne_of_gt hm) hzero
+  have hz_nonreal := hilgerCircle_nonreal hγ hz hz0 (by simpa [m] using hm)
   have hnotComplex : z ∉ expStabilityComplex T t₀ := by
     change ¬ limsup G atTop < 0
     linarith
