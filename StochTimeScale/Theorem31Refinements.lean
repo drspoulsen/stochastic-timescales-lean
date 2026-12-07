@@ -105,7 +105,8 @@ theorem sampleTimeScale_sigma (t₀ : ℝ) {μ : ℕ → ℝ}
   have hmono := strictMono_gridPoint t₀ hpos
   have hex : ∃ s ∈ sampleTimeScale t₀ hpos hunb, gridPoint t₀ μ n < s :=
     ⟨gridPoint t₀ μ (n + 1), ⟨n + 1, rfl⟩, hmono (Nat.lt_succ_self n)⟩
-  rw [TimeScale.σ, if_pos hex]
+  rw [TimeScale.σ]
+  simp only [hex, ↓reduceIte]
   refine IsLeast.csInf_eq ⟨⟨⟨n + 1, rfl⟩, hmono (Nat.lt_succ_self n)⟩, ?_⟩
   rintro s ⟨⟨k, rfl⟩, hlt⟩
   have hnk : n < k := hmono.lt_iff_lt.mp hlt
@@ -130,7 +131,8 @@ theorem sampleTimeScale_rho_succ (t₀ : ℝ) {μ : ℕ → ℝ}
   have hmono := strictMono_gridPoint t₀ hpos
   have hex : ∃ s ∈ sampleTimeScale t₀ hpos hunb, s < gridPoint t₀ μ (n + 1) :=
     ⟨gridPoint t₀ μ n, ⟨n, rfl⟩, hmono (Nat.lt_succ_self n)⟩
-  rw [TimeScale.ρ, if_pos hex]
+  rw [TimeScale.ρ]
+  simp only [hex, ↓reduceIte]
   refine IsGreatest.csSup_eq ⟨⟨⟨n, rfl⟩, hmono (Nat.lt_succ_self n)⟩, ?_⟩
   rintro s ⟨⟨k, rfl⟩, hlt⟩
   have hkn : k < n + 1 := hmono.lt_iff_lt.mp hlt
@@ -240,7 +242,7 @@ theorem sampleTimeScale_deltaExp_eq_scalarTransition {Ω : Type*}
         rw [hσ, T.deltaExp_sigma hp ⟨m, rfl⟩ ⟨i, rfl⟩, ih]
         rw [Finset.prod_Ico_succ_top him]
         dsimp [p]
-        rw [sampleTimeScale_mu t₀ hpos hunb m, Complex.real_smul, mul_comm]
+        rw [sampleTimeScale_mu t₀ hpos hunb m, mul_comm]
   unfold scalarTransition
   exact congrArg (· * x) (hcore k hik)
 
@@ -301,7 +303,7 @@ theorem theorem_3_1_of_vanishing_pos_prob
     (t₀ : ℝ) {graininess : Ω → ℕ → ℝ} (hiid : IsIIDGraininess P graininess)
     {lam : ℝ → ℂ} (hlam : Measurable lam)
     (hvan : 0 < P {ω | (1 : ℂ) + (graininess ω 0 : ℂ) * lam (graininess ω 0) = 0})
-    (α : ℝ) (hα : 0 < α) :
+    (α : ℝ) (_hα : 0 < α) :
     ∀ᵐ ω ∂P, ∀ i, ∃ K : ℝ, 1 ≤ K ∧
       ∀ k, i ≤ k → ∀ x : ℂ,
         ‖scalarTransition graininess lam ω i k x‖ ≤
@@ -418,7 +420,7 @@ theorem theorem_3_1_sharp
     (t₀ : ℝ) {graininess : Ω → ℕ → ℝ} (hiid : IsIIDGraininess P graininess)
     {lam : ℝ → ℂ} (hlam : Measurable lam)
     (hint : HasTheorem31Integrability P (fun ω ↦ graininess ω 0) lam)
-    (hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0)
+    (_hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0)
     (α : ℝ) (hα_pos : 0 < α)
     (hα_lt : α < -(scalarLogGrowth P (fun ω ↦ graininess ω 0) lam) /
       (∫ ω', graininess ω' 0 ∂P)) :
@@ -584,7 +586,7 @@ theorem tendsto_norm_scalarTransition_atTop_of_pos_logGrowth
     hlog_lim.eventually (Ioi_mem_nhds (by linarith))
   rw [Filter.eventually_atTop] at hev
   obtain ⟨N, hN⟩ := hev
-  rw [Filter.tendsto_atTop]
+  rw [Filter.tendsto_atTop_atTop]
   intro B
   obtain ⟨K, hK⟩ := exists_nat_gt (B / (L₀ / 2))
   refine ⟨max N (max K 1), fun k hk ↦ ?_⟩
@@ -671,7 +673,7 @@ theorem theorem_3_1_not_stable
     exact one_ne_zero hall
   obtain ⟨ω, ⟨α, hα, hbound⟩, hpos_ω, htop⟩ := hex
   obtain ⟨K, hK1, hK⟩ := hbound 0
-  rw [Filter.tendsto_atTop] at htop
+  rw [Filter.tendsto_atTop_atTop] at htop
   obtain ⟨k, hk⟩ := htop (K + 1)
   have hbig : K + 1 ≤ ‖scalarTransition graininess lam ω 0 k 1‖ := hk k le_rfl
   have hsmall := hK k (Nat.zero_le k) 1
