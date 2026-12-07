@@ -246,43 +246,29 @@ theorem theorem_3_1_slln_decay_rate
   have hevent := hω.eventually (Iio_mem_nhds hthreshold)
   simpa [neg_div, neg_neg] using hevent
 
-/-- **Theorem 3.1** (Poulsen 2015, p. 30): If the graininess sequence is i.i.d.
-and positive with finite positive expectation `𝔼[μ₀] > 0`, and the expected
-logarithmic one-step amplification satisfies `𝔼[ln |1 + μ₀ λ(μ₀)|] < 0`, then
-the scalar stochastic dynamic equation `x^Δ = λ(μ) x` is almost surely
-exponentially stable. -/
-theorem theorem_3_1
-    (P : Measure Ω) [IsProbabilityMeasure P]
-    (t₀ : ℝ) {graininess : Ω → ℕ → ℝ} (hiid : IsIIDGraininess P graininess)
-    (hpos : ∀ ω n, 0 < graininess ω n)
-    {lam : ℝ → ℂ} (hlam : Measurable lam)
-    (hint : HasTheorem31Integrability P (fun ω ↦ graininess ω 0) lam)
-    (hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0) :
-    IsAlmostSurelyExponentiallyStable P
-      (stochasticTime t₀ graininess) (scalarTransition graininess lam) := by
-  let μ₀ : ℝ := ∫ ω', graininess ω' 0 ∂P
-  let L₀ : ℝ := scalarLogGrowth P (fun ω' ↦ graininess ω' 0) lam
-  have hμ₀ : 0 < μ₀ := hint.2.1
-  have hL₀ : L₀ < 0 := hmean
-  let c : ℝ := -L₀ / 2
-  let α : ℝ := c / (2 * μ₀)
-  have hc : 0 < c := by dsimp [c]; linarith
-  have hα : 0 < α := div_pos hc (by linarith)
-  have hα_mul : α * (2 * μ₀) = c := div_mul_cancel₀ c (by linarith)
-  filter_upwards [graininess_slln P hiid hint.1,
-    scalarLogGrowth_slln P hiid hlam hint.2.2.1] with ω hμ_lim hlog_lim
+(-- The pathwise estimate shared by the strong-law and Borel--Cantelli
+    stability criteria. -/)
+private theorem scalar_decay_of_eventual_average_bounds
+    (t₀ : ℝ) (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ) (ω : Ω)
+    (hpos : ∀ m, 0 < graininess ω m) (c M : ℝ)
+    (hc : 0 < c) (hM : 0 < M)
+    (hlog : ∀ᶠ n in atTop,
+      scalarLogGrowthAverage graininess lam ω n < -c)
+    (htime : ∀ᶠ n in atTop,
+      (∑ m ∈ Finset.range n, graininess ω m) / n ≤ M) :
+    ∃ α : ℝ, 0 < α ∧ ∀ i, ∃ K : ℝ, 1 ≤ K ∧
+      ∀ k, i ≤ k → ∀ x,
+        ‖scalarTransition graininess lam ω i k x‖ ≤
+          K * Real.exp (-α *
+            (stochasticTime t₀ graininess ω k -
+              stochasticTime t₀ graininess ω i)) * ‖x‖ := by
+  let α : ℝ := c / M
+  have hα : 0 < α := div_pos hc hM
+  have hα_mul : α * M = c := div_mul_cancel₀ c (ne_of_gt hM)
+  rw [Filter.eventually_atTop] at htime hlog
+  obtain ⟨N₁, hN₁⟩ := htime
+  obtain ⟨N₂, hN₂⟩ := hlog
   refine ⟨α, hα, fun i ↦ ?_⟩
-  have hμ_lt : μ₀ < 2 * μ₀ := by linarith
-  have hlog_lt : L₀ < -c := by dsimp [c]; linarith
-  have hμ_ev : ∀ᶠ n in atTop,
-      (∑ m ∈ Finset.range n, graininess ω m) / n < 2 * μ₀ :=
-    hμ_lim.eventually (Iio_mem_nhds hμ_lt)
-  have hlog_ev : ∀ᶠ n in atTop,
-      scalarLogGrowthAverage graininess lam ω n < -c :=
-    hlog_lim.eventually (Iio_mem_nhds hlog_lt)
-  rw [Filter.eventually_atTop] at hμ_ev hlog_ev
-  obtain ⟨N₁, hN₁⟩ := hμ_ev
-  obtain ⟨N₂, hN₂⟩ := hlog_ev
   let N : ℕ := max (max N₁ N₂) (i + 1)
   let f : ℕ → ℂ := fun m ↦ (1 : ℂ) + (graininess ω m : ℂ) * lam (graininess ω m)
   let g : ℕ → ℝ := fun m ↦ Real.log ‖f m‖
@@ -346,22 +332,22 @@ theorem theorem_3_1
         rw [sum_Ico_eq_sub_range g hik]
         dsimp [C_i]
         linarith
-      have hμ_avg :=
+      have htime_avg :=
         hN₁ k (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hNk)
-      have hμ_sum : ∑ m ∈ Finset.range k, graininess ω m < 2 * μ₀ * k :=
-        (div_lt_iff₀ hk_pos).mp hμ_avg
-      have hΔt_bound : Δt k ≤ 2 * μ₀ * k := by
+      have htime_sum : ∑ m ∈ Finset.range k, graininess ω m ≤ M * k :=
+        (div_le_iff₀ hk_pos).mp htime_avg
+      have hΔt_bound : Δt k ≤ M * k := by
         dsimp [Δt]
         rw [stochasticTime_sub t₀ graininess ω hik,
           sum_Ico_eq_sub_range (fun m ↦ graininess ω m) hik]
         have hprefix_nonneg : 0 ≤ ∑ m ∈ Finset.range i, graininess ω m :=
-          Finset.sum_nonneg fun m _ ↦ (hpos ω m).le
+          Finset.sum_nonneg fun m _ ↦ (hpos m).le
         linarith
       have hαΔt : α * Δt k ≤ c * k := by
         calc
-          α * Δt k ≤ α * (2 * μ₀ * k) :=
+          α * Δt k ≤ α * (M * k) :=
             mul_le_mul_of_nonneg_left hΔt_bound hα.le
-          _ = (α * (2 * μ₀)) * k := by ring
+          _ = (α * M) * k := by ring
           _ = c * k := by rw [hα_mul]
       have hexp_arg : ∑ m ∈ Finset.Ico i k, g m ≤ C_i + (-α * Δt k) := by
         linarith
@@ -372,6 +358,42 @@ theorem theorem_3_1
         _ = Real.exp C_i * Real.exp (-α * Δt k) := Real.exp_add _ _
         _ ≤ K * Real.exp (-α * Δt k) :=
             mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
+
+/-- **Theorem 3.1** (Poulsen 2015, p. 30): If the graininess sequence is i.i.d.
+and positive with finite positive expectation `𝔼[μ₀] > 0`, and the expected
+logarithmic one-step amplification satisfies `𝔼[ln |1 + μ₀ λ(μ₀)|] < 0`, then
+the scalar stochastic dynamic equation `x^Δ = λ(μ) x` is almost surely
+exponentially stable. -/
+theorem theorem_3_1
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (t₀ : ℝ) {graininess : Ω → ℕ → ℝ} (hiid : IsIIDGraininess P graininess)
+    (hpos : ∀ ω n, 0 < graininess ω n)
+    {lam : ℝ → ℂ} (hlam : Measurable lam)
+    (hint : HasTheorem31Integrability P (fun ω ↦ graininess ω 0) lam)
+    (hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0) :
+    IsAlmostSurelyExponentiallyStable P
+      (stochasticTime t₀ graininess) (scalarTransition graininess lam) := by
+  let μ₀ : ℝ := ∫ ω', graininess ω' 0 ∂P
+  let L₀ : ℝ := scalarLogGrowth P (fun ω' ↦ graininess ω' 0) lam
+  have hμ₀ : 0 < μ₀ := hint.2.1
+  have hL₀ : L₀ < 0 := hmean
+  let c : ℝ := -L₀ / 2
+  have hc : 0 < c := by dsimp [c]; linarith
+  have hM : 0 < 2 * μ₀ := by positivity
+  have hlog_lt : L₀ < -c := by dsimp [c]; linarith
+  filter_upwards [graininess_slln P hiid hint.1,
+    scalarLogGrowth_slln P hiid hlam hint.2.2.1] with ω hμ_lim hlog_lim
+  have htime_lt : ∀ᶠ n in atTop,
+      (∑ m ∈ Finset.range n, graininess ω m) / n < 2 * μ₀ :=
+    hμ_lim.eventually (Iio_mem_nhds (by linarith))
+  have htime : ∀ᶠ n in atTop,
+      (∑ m ∈ Finset.range n, graininess ω m) / n ≤ 2 * μ₀ :=
+    htime_lt.mono fun _ hn ↦ hn.le
+  have hlog : ∀ᶠ n in atTop,
+      scalarLogGrowthAverage graininess lam ω n < -c :=
+    hlog_lim.eventually (Iio_mem_nhds hlog_lt)
+  exact scalar_decay_of_eventual_average_bounds t₀ graininess lam ω
+    (fun n ↦ hpos ω n) c (2 * μ₀) hc hM hlog htime
 
 /-- Corollary form of **Theorem 3.1** packaged directly for a
 `StochasticTimeScale` structure. -/
