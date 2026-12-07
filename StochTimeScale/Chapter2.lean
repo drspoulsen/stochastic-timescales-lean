@@ -135,15 +135,19 @@ theorem meanSquareExponentiallyStable_implies_asymptotically_stable
     (P : Measure Ω) [IsProbabilityMeasure P] (evolution : ℕ → X → Ω → X)
     (h : IsMeanSquareExponentiallyStable P evolution) :
     IsMeanSquareAsymptoticallyStable P evolution := by
+  have hstab := meanSquareExponentiallyStable_implies_stable P evolution h
   obtain ⟨C, ρ, _hC, hρ, hρ1, hbound⟩ := h
-  refine ⟨meanSquareExponentiallyStable_implies_stable P evolution h, 1, by norm_num, ?_⟩
+  refine ⟨hstab, 1, by norm_num, ?_⟩
   intro x _
   have hpow : Tendsto (fun n : ℕ ↦ ρ ^ n) atTop (nhds 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one hρ.le hρ1
   have hupper : Tendsto
       (fun n ↦ C * ρ ^ n * ‖x‖ ^ 2) atTop (nhds 0) := by
-    simpa [mul_assoc, mul_comm, mul_left_comm] using
+    have h0 :
+        Tendsto (fun n : ℕ ↦ ρ ^ n * (C * ‖x‖ ^ 2)) atTop (nhds (0 * (C * ‖x‖ ^ 2))) :=
       hpow.mul_const (C * ‖x‖ ^ 2)
+    rw [zero_mul] at h0
+    exact h0.congr fun n ↦ by ring
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le'
     tendsto_const_nhds hupper
   · exact Filter.Eventually.of_forall fun n ↦ meanSquareSize_nonneg P (evolution n x)
@@ -193,7 +197,7 @@ theorem trace_secondMomentMatrix_eq_secondMomentTrace
 /-- Pointwise, the trace of the outer product is the squared Euclidean norm. -/
 theorem trace_outerProduct_eq_sq {ι : Type*} [Fintype ι] (x : ι → ℝ) :
     Matrix.trace (fun i j : ι ↦ x i * x j) = ∑ i, x i ^ 2 := by
-  simp [Matrix.trace, pow_two]
+  simp [Matrix.trace, Matrix.diag, pow_two]
 
 /-- The conditional-probability characterization of a Markov chain from
 Definition 2.17, expressed using a transition kernel. -/
