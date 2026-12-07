@@ -256,26 +256,118 @@ theorem theorem_3_1
     (hmean : scalarLogGrowth P (fun ω ↦ graininess ω 0) lam < 0) :
     IsAlmostSurelyExponentiallyStable P
       (stochasticTime t₀ graininess) (scalarTransition graininess lam) := by
-  let μ₀ := ∫ ω', graininess ω' 0 ∂P
-  let L₀ := scalarLogGrowth P (fun ω' ↦ graininess ω' 0) lam
+  let μ₀ : ℝ := ∫ ω', graininess ω' 0 ∂P
+  let L₀ : ℝ := scalarLogGrowth P (fun ω' ↦ graininess ω' 0) lam
   have hμ₀ : 0 < μ₀ := hint.2.1
   have hL₀ : L₀ < 0 := hmean
-  let c := -L₀ / 2
-  let α := c / (2 * μ₀)
+  let c : ℝ := -L₀ / 2
+  let α : ℝ := c / (2 * μ₀)
   have hc : 0 < c := by dsimp [c]; linarith
   have hα : 0 < α := div_pos hc (by linarith)
   have hα_mul : α * (2 * μ₀) = c := div_mul_cancel₀ c (by linarith)
-  have htime_slln := hasBoundedAsymptoticTimeGrowth_of_iid P hiid hint.1 hμ₀
-  have hlog_slln := scalarLogGrowth_slln P hiid hlam hint.2.2.1
-  filter_upwards [htime_slln, hlog_slln] with ω ⟨M, _hM, htime_ev⟩ hlog_ev
+  filter_upwards [graininess_slln P hiid hint.1,
+    scalarLogGrowth_slln P hiid hlam hint.2.2.1] with ω hμ_lim hlog_lim
   refine ⟨α, hα, fun i ↦ ?_⟩
+  have hμ_lt : μ₀ < 2 * μ₀ := by linarith
+  have hlog_lt : L₀ < -c := by dsimp [c]; linarith
   have hμ_ev : ∀ᶠ n in atTop,
-      (∑ m ∈ Finset.range n, graininess ω m) / n ≤ 2 * μ₀ := by
-    have hlt : μ₀ < 2 * μ₀ := by linarith
-    filter_upwards [
-      (graininess_slln P hiid hint.1)] with _ _
-    sorry
-  sorry
+      (∑ m ∈ Finset.range n, graininess ω m) / n < 2 * μ₀ :=
+    hμ_lim.eventually (Iio_mem_nhds hμ_lt)
+  have hlog_ev : ∀ᶠ n in atTop,
+      scalarLogGrowthAverage graininess lam ω n < -c :=
+    hlog_lim.eventually (Iio_mem_nhds hlog_lt)
+  rw [Filter.eventually_atTop] at hμ_ev hlog_ev
+  obtain ⟨N₁, hN₁⟩ := hμ_ev
+  obtain ⟨N₂, hN₂⟩ := hlog_ev
+  let N : ℕ := max (max N₁ N₂) (i + 1)
+  let f : ℕ → ℂ := fun m ↦ (1 : ℂ) + (graininess ω m : ℂ) * lam (graininess ω m)
+  let g : ℕ → ℝ := fun m ↦ Real.log ‖f m‖
+  let Δt : ℕ → ℝ := fun k ↦
+    stochasticTime t₀ graininess ω k - stochasticTime t₀ graininess ω i
+  let C_i : ℝ := -(∑ m ∈ Finset.range i, g m)
+  let ratio : ℕ → ℝ := fun k ↦
+    (∏ m ∈ Finset.Ico i k, ‖f m‖) * Real.exp (α * Δt k)
+  let K : ℝ := max (Real.exp C_i) (1 + ∑ k ∈ Finset.range N, ratio k)
+  have hratio_nonneg : ∀ k, 0 ≤ ratio k := fun k ↦
+    mul_nonneg (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _) (Real.exp_pos _).le
+  have hsum_nonneg : 0 ≤ ∑ k ∈ Finset.range N, ratio k :=
+    Finset.sum_nonneg fun k _ ↦ hratio_nonneg k
+  have hK1 : 1 ≤ K := le_trans (by linarith) (le_max_right _ _)
+  refine ⟨K, hK1, fun k hik x ↦ ?_⟩
+  rw [norm_scalarTransition]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg x)
+  rcases lt_or_ge k N with hkN | hNk
+  · have hratio_le_sum : ratio k ≤ ∑ m ∈ Finset.range N, ratio m :=
+      Finset.single_le_sum (fun m _ ↦ hratio_nonneg m) (Finset.mem_range.mpr hkN)
+    have hratio_le_K : ratio k ≤ K :=
+      le_trans (by linarith) (le_max_right _ _)
+    have hmul := mul_le_mul_of_nonneg_right hratio_le_K
+      (Real.exp_pos (-α * Δt k)).le
+    have hexp_cancel : Real.exp (α * Δt k) * Real.exp (-α * Δt k) = 1 := by
+      rw [← Real.exp_add]
+      have hzero_arg : α * Δt k + -α * Δt k = 0 := by ring
+      rw [hzero_arg, Real.exp_zero]
+    calc
+      ∏ m ∈ Finset.Ico i k, ‖f m‖
+        = (∏ m ∈ Finset.Ico i k, ‖f m‖) *
+            (Real.exp (α * Δt k) * Real.exp (-α * Δt k)) := by
+            rw [hexp_cancel, mul_one]
+      _ = ratio k * Real.exp (-α * Δt k) := by
+            dsimp [ratio]
+            ring
+      _ ≤ K * Real.exp (-α * Δt k) := hmul
+  · by_cases hzero : ∃ m ∈ Finset.Ico i k, ‖f m‖ = 0
+    · obtain ⟨m, hm, hfm⟩ := hzero
+      have hprod0 : ∏ m ∈ Finset.Ico i k, ‖f m‖ = 0 :=
+        Finset.prod_eq_zero hm hfm
+      rw [hprod0]
+      exact mul_nonneg (by linarith) (Real.exp_pos _).le
+    · push_neg at hzero
+      have hprod_exp : ∏ m ∈ Finset.Ico i k, ‖f m‖ =
+          Real.exp (∑ m ∈ Finset.Ico i k, g m) := by
+        rw [Real.exp_sum]
+        refine Finset.prod_congr rfl fun m hm ↦ ?_
+        have hpos_m : 0 < ‖f m‖ :=
+          lt_of_le_of_ne (norm_nonneg _) (Ne.symm (hzero m hm))
+        exact (Real.exp_log hpos_m).symm
+      have hk1 : 1 ≤ k :=
+        le_trans (Nat.succ_le_succ (Nat.zero_le i)) (le_trans (le_max_right _ _) hNk)
+      have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr hk1
+      have hlog_avg :=
+        hN₂ k (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hNk)
+      have hlog_sum : ∑ m ∈ Finset.range k, g m < -c * k := by
+        have hdiv : (∑ m ∈ Finset.range k, g m) / (k : ℝ) < -c := hlog_avg
+        exact (div_lt_iff₀ hk_pos).mp hdiv
+      have hg_Ico : ∑ m ∈ Finset.Ico i k, g m ≤ C_i - c * k := by
+        rw [sum_Ico_eq_sub_range g hik]
+        dsimp [C_i]
+        linarith
+      have hμ_avg :=
+        hN₁ k (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hNk)
+      have hμ_sum : ∑ m ∈ Finset.range k, graininess ω m < 2 * μ₀ * k :=
+        (div_lt_iff₀ hk_pos).mp hμ_avg
+      have hΔt_bound : Δt k ≤ 2 * μ₀ * k := by
+        dsimp [Δt]
+        rw [stochasticTime_sub t₀ graininess ω hik,
+          sum_Ico_eq_sub_range (fun m ↦ graininess ω m) hik]
+        have hprefix_nonneg : 0 ≤ ∑ m ∈ Finset.range i, graininess ω m :=
+          Finset.sum_nonneg fun m _ ↦ (hpos ω m).le
+        linarith
+      have hαΔt : α * Δt k ≤ c * k := by
+        calc
+          α * Δt k ≤ α * (2 * μ₀ * k) :=
+            mul_le_mul_of_nonneg_left hΔt_bound hα.le
+          _ = (α * (2 * μ₀)) * k := by ring
+          _ = c * k := by rw [hα_mul]
+      have hexp_arg : ∑ m ∈ Finset.Ico i k, g m ≤ C_i + (-α * Δt k) := by
+        linarith
+      calc
+        ∏ m ∈ Finset.Ico i k, ‖f m‖
+          = Real.exp (∑ m ∈ Finset.Ico i k, g m) := hprod_exp
+        _ ≤ Real.exp (C_i + (-α * Δt k)) := Real.exp_le_exp.mpr hexp_arg
+        _ = Real.exp C_i * Real.exp (-α * Δt k) := Real.exp_add _ _
+        _ ≤ K * Real.exp (-α * Δt k) :=
+            mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
 
 /-- Corollary form of **Theorem 3.1** packaged directly for a
 `StochasticTimeScale` structure. -/
