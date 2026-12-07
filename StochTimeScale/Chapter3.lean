@@ -118,12 +118,15 @@ theorem deterministicOneStepRegion_eq_hilgerDisc {γ : ℝ} (hγ : 0 < γ) :
         1 + γ * (2 * z.re + ‖z‖ ^ 2 * γ) := by ring
   constructor
   · intro hz
+    have hz' : ‖(1 : ℂ) + (γ : ℂ) * z‖ < 1 := hz
     have hsquare : ‖(1 : ℂ) + (γ : ℂ) * z‖ ^ 2 < 1 := by
       nlinarith [norm_nonneg ((1 : ℂ) + (γ : ℂ) * z)]
     rw [hnorm, hfactor] at hsquare
     have hnegative : γ * (2 * z.re + ‖z‖ ^ 2 * γ) < 0 := by linarith
-    exact (mem_hilgerDisc_iff hγ z).2
-      ((mul_neg_iff_of_pos_left hγ).mp hnegative)
+    have hneg : 2 * z.re + ‖z‖ ^ 2 * γ < 0 := by
+      by_contra h
+      exact not_le_of_gt hnegative (mul_nonneg hγ.le (not_lt.mp h))
+    exact (mem_hilgerDisc_iff hγ z).2 hneg
   · intro hz
     have hnegative := (mem_hilgerDisc_iff hγ z).1 hz
     have hsquare : ‖(1 : ℂ) + (γ : ℂ) * z‖ ^ 2 < 1 := by
@@ -132,6 +135,7 @@ theorem deterministicOneStepRegion_eq_hilgerDisc {γ : ℝ} (hγ : 0 < γ) :
           γ * (2 * z.re + ‖z‖ ^ 2 * γ) < 0 :=
         mul_neg_of_pos_of_neg hγ hnegative
       linarith
+    change ‖(1 : ℂ) + (γ : ℂ) * z‖ < 1
     nlinarith [norm_nonneg ((1 : ℂ) + (γ : ℂ) * z)]
 
 section Lyapunov
