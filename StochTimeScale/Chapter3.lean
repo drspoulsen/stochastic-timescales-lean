@@ -91,9 +91,9 @@ private lemma sum_Ico_eq_sub_range (f : ℕ → ℝ) {i k : ℕ} (hik : i ≤ k)
       (∑ m ∈ Finset.range k, f m) - ∑ m ∈ Finset.range i, f m := by
   linarith [Finset.sum_range_add_sum_Ico f hik]
 
+omit [MeasurableSpace Ω] in
 /-- Elapsed time between step `i` and step `k` (`i ≤ k`) along the stochastic
 time grid is the sum of the intervening graininess increments. -/
-omit [MeasurableSpace Ω] in
 theorem stochasticTime_sub (t₀ : ℝ) (graininess : Ω → ℕ → ℝ)
     (ω : Ω) {i k : ℕ} (hik : i ≤ k) :
     stochasticTime t₀ graininess ω k - stochasticTime t₀ graininess ω i =
@@ -109,9 +109,9 @@ noncomputable def scalarTransition (graininess : Ω → ℕ → ℝ) (lam : ℝ 
   (∏ m ∈ Finset.Ico i k,
     ((1 : ℂ) + (graininess ω m : ℂ) * lam (graininess ω m))) * x
 
+omit [MeasurableSpace Ω] in
 /-- Norm of the scalar transition map in terms of the one-step amplification
 factors. -/
-omit [MeasurableSpace Ω] in
 theorem norm_scalarTransition (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
     (ω : Ω) (i k : ℕ) (x : ℂ) :
     ‖scalarTransition graininess lam ω i k x‖ =
@@ -156,7 +156,8 @@ theorem pairwise_indepFun_of_isIIDGraininess
     ext ω
     simp [events, hij.symm, Set.mem_inter_iff, Set.mem_preimage]
   rw [hset, Finset.prod_pair hij] at hprod
-  simpa [events, hij.symm] using hprod
+  simp only [events, ↓reduceIte, hij.symm] at hprod
+  exact hprod
 
 /-- Strong Law of Large Numbers for an i.i.d. graininess sequence with finite
 first moment. -/
