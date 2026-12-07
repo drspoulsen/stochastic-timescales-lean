@@ -3,6 +3,7 @@ import StochTimeScale.Chapter5
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Probability.StrongLaw
+import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 
 namespace StochTimeScale
 
@@ -407,6 +408,28 @@ theorem theorem_3_1_of_stochasticTimeScale
       (stochasticTime t₀ T.graininess) (scalarTransition T.graininess lam) :=
   theorem_3_1 P t₀ T.iid T.positive hlam hint hmean
 
+/-- **Lemma 3.1** (Poulsen 2015, p. 34), with the strict eventual bound made
+explicit: summable upper-tail probabilities imply that almost surely the
+sequence is eventually strictly below the threshold. -/
+theorem lemma_3_1
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (X : Ω → ℕ → ℝ) (a : ℝ)
+    (hs : ∑' n, P {ω | a ≤ X ω n} ≠ ∞) :
+    ∀ᵐ ω ∂P, ∀ᶠ n in atTop, X ω n < a := by
+  let s : ℕ → Set Ω := fun n ↦ {ω | a ≤ X ω n}
+  have hnull : P (limsup s atTop) = 0 :=
+    measure_limsup_atTop_eq_zero hs
+  have hnot : ∀ᵐ ω ∂P, ω ∉ limsup s atTop := by
+    rw [ae_iff]
+    simpa [s] using hnull
+  filter_upwards [hnot] with ω hω
+  have hnotfreq : ¬ ∃ᶠ n in atTop, ω ∈ s n := by
+    simpa [mem_limsup_iff_frequently_mem] using hω
+  have hev : ∀ᶠ n in atTop, ω ∉ s n := by
+    simpa only [not_frequently] using hnotfreq
+  filter_upwards [hev] with n hn
+  simpa [s] using hn
+
 /-- The deterministic one-step stability region for constant graininess. -/
 def deterministicOneStepRegion (γ : ℝ) : Set ℂ :=
   {z | ‖(1 : ℂ) + (γ : ℂ) * z‖ < 1}
@@ -445,6 +468,79 @@ theorem deterministicOneStepRegion_eq_hilgerDisc {γ : ℝ} (hγ : 0 < γ) :
       linarith
     change ‖(1 : ℂ) + (γ : ℂ) * z‖ < 1
     nlinarith [norm_nonneg ((1 : ℂ) + (γ : ℂ) * z)]
+
+/-- **Corollary 3.1** (Poulsen 2015, p. 33), in the i.i.d. setting of
+Theorem 3.1: a constant coefficient in the stochastic stability region gives
+almost-sure exponential stability. -/
+theorem corollary_3_1
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (t₀ : ℝ) {graininess : Ω → ℕ → ℝ}
+    (hiid : IsIIDGraininess P graininess)
+    (hpos : ∀ ω n, 0 < graininess ω n)
+    (z : ℂ)
+    (hz : z ∈ stochasticStabilityRegion P (fun ω ↦ graininess ω 0))
+    (hint : HasTheorem31Integrability P (fun ω ↦ graininess ω 0)
+      (fun _ ↦ z)) :
+    IsAlmostSurelyExponentiallyStable P
+      (stochasticTime t₀ graininess)
+      (scalarTransition graininess (fun _ ↦ z)) := by
+  have hmean :
+      scalarLogGrowth P (fun ω ↦ graininess ω 0) (fun _ ↦ z) < 0 := by
+    simpa [scalarLogGrowth, stochasticStabilityRegion, mul_comm] using hz
+  exact theorem_3_1 P t₀ hiid hpos measurable_const hint hmean
+
+/-- For constant graininess, the stochastic stability region is the
+deterministic one-step contraction region, hence the Hilger disc. -/
+theorem stochasticStabilityRegion_const_eq_hilgerDisc
+    (P : Measure Ω) [IsProbabilityMeasure P] {γ : ℝ} (hγ : 0 < γ) :
+    stochasticStabilityRegion P (fun _ ↦ γ) = hilgerDisc γ := by
+  rw [← deterministicOneStepRegion_eq_hilgerDisc hγ]
+  ext z
+  simp [stochasticStabilityRegion, deterministicOneStepRegion, mul_comm]
+
+/-- A pathwise negative-growth hypothesis sufficient for the non-i.i.d.
+scalar stability criterion. -/
+def HasEventuallyNegativeScalarLogGrowth (P : Measure Ω)
+    (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ) : Prop :=
+  ∀ᵐ ω ∂P, ∃ c : ℝ, 0 < c ∧
+    ∀ᶠ n in atTop, scalarLogGrowthAverage graininess lam ω n < -c
+
+/-- **Corollary 3.2** (Poulsen 2015, p. 33), in a pathwise non-i.i.d. form:
+eventual strictly negative scalar log growth, together with bounded asymptotic
+time growth, implies almost-sure exponential stability. -/
+theorem corollary_3_2
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (t₀ : ℝ) (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
+    (hpos : ∀ᵐ ω ∂P, ∀ n, 0 < graininess ω n)
+    (hlog : HasEventuallyNegativeScalarLogGrowth P graininess lam)
+    (htime : HasBoundedAsymptoticTimeGrowth P graininess) :
+    IsAlmostSurelyExponentiallyStable P
+      (stochasticTime t₀ graininess) (scalarTransition graininess lam) := by
+  filter_upwards [hpos, hlog, htime] with ω hpos hlog htime
+  obtain ⟨c, hc, hlog⟩ := hlog
+  obtain ⟨M, hM, htime⟩ := htime
+  exact scalar_decay_of_eventual_average_bounds t₀ graininess lam ω
+    hpos c M hc hM hlog htime
+
+/-- **Corollary 3.3** (Poulsen 2015, p. 34), with the corrected strictly
+negative Borel–Cantelli threshold. -/
+theorem corollary_3_3
+    (P : Measure Ω) [IsProbabilityMeasure P]
+    (t₀ : ℝ) (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
+    (hpos : ∀ᵐ ω ∂P, ∀ n, 0 < graininess ω n)
+    (htime : HasBoundedAsymptoticTimeGrowth P graininess)
+    (hseries : ∃ ε : ℝ, 0 < ε ∧
+      ∑' n, P {ω |
+        -ε ≤ scalarLogGrowthAverage graininess lam ω n} ≠ ∞) :
+    IsAlmostSurelyExponentiallyStable P
+      (stochasticTime t₀ graininess) (scalarTransition graininess lam) := by
+  obtain ⟨ε, hε, hsum⟩ := hseries
+  have hbc := lemma_3_1 P
+    (fun ω n ↦ scalarLogGrowthAverage graininess lam ω n) (-ε) hsum
+  filter_upwards [hpos, htime, hbc] with ω hpos htime hbc
+  obtain ⟨M, hM, htime⟩ := htime
+  exact scalar_decay_of_eventual_average_bounds t₀ graininess lam ω
+    hpos ε M hε hM hbc htime
 
 section Lyapunov
 
