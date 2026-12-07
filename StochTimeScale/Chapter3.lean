@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 namespace StochTimeScale
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
+open scoped ENNReal
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
@@ -247,8 +248,9 @@ theorem theorem_3_1_slln_decay_rate
   have hevent := hω.eventually (Iio_mem_nhds hthreshold)
   simpa [neg_div, neg_neg] using hevent
 
-(-- The pathwise estimate shared by the strong-law and Borel--Cantelli
-    stability criteria. -/)
+omit [MeasurableSpace Ω] in
+/-- The pathwise estimate shared by the strong-law and Borel–Cantelli
+stability criteria. -/
 private theorem scalar_decay_of_eventual_average_bounds
     (t₀ : ℝ) (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ) (ω : Ω)
     (hpos : ∀ m, 0 < graininess ω m) (c M : ℝ)
@@ -421,7 +423,7 @@ theorem lemma_3_1
     measure_limsup_atTop_eq_zero hs
   have hnot : ∀ᵐ ω ∂P, ω ∉ limsup s atTop := by
     rw [ae_iff]
-    simpa [s] using hnull
+    simpa using hnull
   filter_upwards [hnot] with ω hω
   have hnotfreq : ¬ ∃ᶠ n in atTop, ω ∈ s n := by
     simpa [mem_limsup_iff_frequently_mem] using hω
@@ -489,14 +491,46 @@ theorem corollary_3_1
     simpa [scalarLogGrowth, stochasticStabilityRegion, mul_comm] using hz
   exact theorem_3_1 P t₀ hiid hpos measurable_const hint hmean
 
-/-- For constant graininess, the stochastic stability region is the
-deterministic one-step contraction region, hence the Hilger disc. -/
-theorem stochasticStabilityRegion_const_eq_hilgerDisc
+/-- For positive constant graininess, the stochastic stability region is the
+Hilger disc punctured at its center `-(γ : ℂ)⁻¹` (where `1 + z * γ = 0` and
+Mathlib's `Real.log 0 = 0` evaluates to `0` rather than `-∞`). -/
+theorem stochasticStabilityRegion_const_eq_hilgerDisc_diff
     (P : Measure Ω) [IsProbabilityMeasure P] {γ : ℝ} (hγ : 0 < γ) :
-    stochasticStabilityRegion P (fun _ ↦ γ) = hilgerDisc γ := by
+    stochasticStabilityRegion P (fun _ ↦ γ) = hilgerDisc γ \ {-(γ : ℂ)⁻¹} := by
   rw [← deterministicOneStepRegion_eq_hilgerDisc hγ]
+  have hγc : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hγ.ne'
   ext z
-  simp [stochasticStabilityRegion, deterministicOneStepRegion, mul_comm]
+  have hint_const :
+      ∫ _ω : Ω, Real.log ‖(1 : ℂ) + z * (γ : ℂ)‖ ∂P =
+        Real.log ‖(1 : ℂ) + z * (γ : ℂ)‖ := by
+    simp [integral_const]
+  change (∫ _ω : Ω, Real.log ‖(1 : ℂ) + z * (γ : ℂ)‖ ∂P < 0) ↔
+    (‖(1 : ℂ) + (γ : ℂ) * z‖ < 1 ∧ z ≠ -(γ : ℂ)⁻¹)
+  rw [hint_const, mul_comm z (γ : ℂ)]
+  constructor
+  · intro hlog
+    refine ⟨?_, ?_⟩
+    · by_contra h
+      exact not_le_of_gt hlog (Real.log_nonneg (not_lt.mp h))
+    · intro hz
+      have hzero : (1 : ℂ) + (γ : ℂ) * z = 0 := by
+        rw [hz, mul_neg, mul_inv_cancel₀ hγc]
+        ring
+      rw [hzero, norm_zero, Real.log_zero] at hlog
+      exact lt_irrefl 0 hlog
+  · rintro ⟨hlt, hne⟩
+    have hpos : 0 < ‖(1 : ℂ) + (γ : ℂ) * z‖ := by
+      refine norm_pos_iff.mpr fun hzero ↦ hne ?_
+      have h1 : (γ : ℂ) * z = -1 := by
+        calc
+          (γ : ℂ) * z = ((1 : ℂ) + (γ : ℂ) * z) - 1 := by ring
+          _ = 0 - 1 := by rw [hzero]
+          _ = -1 := by ring
+      calc
+        z = (γ : ℂ)⁻¹ * ((γ : ℂ) * z) := by rw [inv_mul_cancel_left₀ hγc]
+        _ = (γ : ℂ)⁻¹ * (-1) := by rw [h1]
+        _ = -(γ : ℂ)⁻¹ := by ring
+    exact Real.log_neg hpos hlt
 
 /-- A pathwise negative-growth hypothesis sufficient for the non-i.i.d.
 scalar stability criterion. -/
