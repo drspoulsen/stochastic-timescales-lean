@@ -93,6 +93,7 @@ private lemma sum_Ico_eq_sub_range (f : ℕ → ℝ) {i k : ℕ} (hik : i ≤ k)
 
 /-- Elapsed time between step `i` and step `k` (`i ≤ k`) along the stochastic
 time grid is the sum of the intervening graininess increments. -/
+omit [MeasurableSpace Ω] in
 theorem stochasticTime_sub (t₀ : ℝ) (graininess : Ω → ℕ → ℝ)
     (ω : Ω) {i k : ℕ} (hik : i ≤ k) :
     stochasticTime t₀ graininess ω k - stochasticTime t₀ graininess ω i =
@@ -110,6 +111,7 @@ noncomputable def scalarTransition (graininess : Ω → ℕ → ℝ) (lam : ℝ 
 
 /-- Norm of the scalar transition map in terms of the one-step amplification
 factors. -/
+omit [MeasurableSpace Ω] in
 theorem norm_scalarTransition (graininess : Ω → ℕ → ℝ) (lam : ℝ → ℂ)
     (ω : Ω) (i k : ℕ) (x : ℂ) :
     ‖scalarTransition graininess lam ω i k x‖ =
@@ -136,7 +138,7 @@ random variables. -/
 theorem pairwise_indepFun_of_isIIDGraininess
     (P : Measure Ω) [IsProbabilityMeasure P]
     {graininess : Ω → ℕ → ℝ} (hiid : IsIIDGraininess P graininess) :
-    Pairwise ((· ⟂ᵢ[P] ·) on fun n ω ↦ graininess ω n) := by
+    Pairwise fun i j ↦ (fun ω ↦ graininess ω i) ⟂ᵢ[P] (fun ω ↦ graininess ω j) := by
   intro i j hij
   rw [indepFun_iff_measure_inter_preimage_eq_mul]
   intro s t hs ht
@@ -203,7 +205,8 @@ theorem scalarLogGrowth_slln
         (nhds (scalarLogGrowth P (fun ω' ↦ graininess ω' 0) lam)) := by
   let φ : ℝ → ℝ := fun m ↦ Real.log ‖(1 : ℂ) + (m : ℂ) * lam m‖
   have hφ : Measurable φ := measurable_scalarLogIncrement lam hlam
-  have hindep : Pairwise ((· ⟂ᵢ[P] ·) on fun n ↦ φ ∘ fun ω ↦ graininess ω n) := by
+  have hindep :
+      Pairwise fun i j ↦ (φ ∘ fun ω ↦ graininess ω i) ⟂ᵢ[P] (φ ∘ fun ω ↦ graininess ω j) := by
     intro i j hij
     exact (pairwise_indepFun_of_isIIDGraininess P hiid hij).comp hφ hφ
   have hident : ∀ i, IdentDistrib (φ ∘ fun ω ↦ graininess ω i)
@@ -322,7 +325,7 @@ theorem theorem_3_1
         Finset.prod_eq_zero hm hfm
       rw [hprod0]
       exact mul_nonneg (by linarith) (Real.exp_pos _).le
-    · push_neg at hzero
+    · push Not at hzero
       have hprod_exp : ∏ m ∈ Finset.Ico i k, ‖f m‖ =
           Real.exp (∑ m ∈ Finset.Ico i k, g m) := by
         rw [Real.exp_sum]
