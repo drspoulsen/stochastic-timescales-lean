@@ -1,6 +1,7 @@
 import StochTimeScale.Chapter2
 import StochTimeScale.Chapter3
 import Mathlib.Data.Matrix.Basic
+import Mathlib.Data.Matrix.Mul
 
 /-!
 # Matrix Lyapunov identities for Chapter 3
@@ -14,6 +15,7 @@ Theorem 3.2 are deliberately isolated from these deterministic reductions.
 namespace StochTimeScale
 
 open MeasureTheory
+open scoped Matrix
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -184,13 +186,12 @@ theorem corollary_3_4
         ∑ k, ∑ l,
           (∫ ω, X ω k i * X ω l j *
             (Y ω k l - expectedMatrix P Y k l) ∂P) := by
-    rw [integral_finset_sum]
+    rw [integral_finsetSum]
     · apply Finset.sum_congr rfl
       intro k hk
-      rw [integral_finset_sum]
-      · rfl
-      · intro l hl
-        exact hTripleInt i j k l
+      rw [integral_finsetSum]
+      intro l hl
+      exact hTripleInt i j k l
     · intro k hk
       exact hOuterInt i j k
   have hprod :
@@ -213,8 +214,7 @@ theorem corollary_3_4
     intro ω
     simp only [Matrix.mul_apply, Matrix.transpose_apply]
     simp_rw [Finset.sum_mul]
-    rw [← Finset.sum_sub_distrib]
-    rw [← Finset.sum_sub_distrib]
+    simp_rw [← Finset.sum_sub_distrib]
     conv_lhs => rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro k hk
@@ -224,8 +224,7 @@ theorem corollary_3_4
   apply sub_eq_zero.mp
   rw [← integral_sub (hMatrixIntLeft i j) (hMatrixIntRight i j)]
   rw [integral_congr_ae (Filter.Eventually.of_forall hpoint)]
-  rw [hprod]
-  simp
+  exact hprod
 
 /-- The expected quadratic-form increment along a fixed vector is the
 quadratic-form pairing with the integrated Lyapunov operator.  The hypothesis
