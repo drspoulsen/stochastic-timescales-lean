@@ -2,4 +2,5 @@ import StochTimeScale.Chapter2
 import StochTimeScale.Chapter3
 import StochTimeScale.Chapter3Matrix
 import StochTimeScale.Chapter5
+import StochTimeScale.Lemma33
 import StochTimeScale.Theorem31Refinements
