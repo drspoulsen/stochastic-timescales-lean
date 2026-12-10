@@ -32,6 +32,25 @@ namespace StochTimeScale
 open Filter Topology
 open scoped Matrix
 
+private lemma continuous_finsetSum {α X M : Type*} [TopologicalSpace X]
+    [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M]
+    (s : Finset α) (f : α → X → M) (hf : ∀ a ∈ s, Continuous (f a)) :
+    Continuous fun x ↦ ∑ a ∈ s, f a x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp [continuous_const]
+  | insert a s ha ih =>
+    have h1 : Continuous (f a) := hf a (Finset.mem_insert_self a s)
+    have h2 : Continuous fun x ↦ ∑ b ∈ s, f b x :=
+      ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb)
+    have heq :
+        (fun x ↦ ∑ b ∈ insert a s, f b x) = fun x ↦ f a x + ∑ b ∈ s, f b x := by
+      ext x
+      simp [Finset.sum_insert ha]
+    rw [heq]
+    exact h1.add h2
+
 section RanReurings
 
 variable {L : Type*} [PartialOrder L] [MetricSpace L]
@@ -163,7 +182,7 @@ variable {ι : Type*} [Fintype ι]
 private lemma continuous_matrix_trace :
     Continuous (Matrix.trace : Matrix ι ι ℝ → ℝ) := by
   change Continuous fun M : Matrix ι ι ℝ ↦ ∑ i : ι, M i i
-  exact continuous_finset_sum Finset.univ fun i _ ↦
+  exact continuous_finsetSum Finset.univ fun i _ ↦
     (continuous_apply i).comp (continuous_apply i)
 
 /-- **Lemma 3.6** (Poulsen 2015, p. 61): if a matrix series `∑ A_k` converges
@@ -300,8 +319,8 @@ theorem continuous_steinSeries [DecidableEq ι] (A : Matrix ι ι ℝ)
       exact steinSeries_smul A (X i j) (elemMatrix i j) (hs _)
     simp_rw [hinner]
   rw [heq]
-  exact continuous_finset_sum Finset.univ fun i _ ↦
-    continuous_finset_sum Finset.univ fun j _ ↦
+  exact continuous_finsetSum Finset.univ fun i _ ↦
+    continuous_finsetSum Finset.univ fun j _ ↦
       ((continuous_apply j).comp (continuous_apply i)).smul continuous_const
 
 /-- Real symmetric positive-semidefinite matrix predicate. -/
@@ -335,6 +354,7 @@ lemma isPSD_conjTranspose_mul_self {M B : Matrix ι ι ℝ} (hM : IsPSD M) :
     rw [hquad]
     exact hM.2 (B *ᵥ x)
 
+omit [Fintype ι] in
 private lemma continuous_matrix_transpose :
     Continuous (Matrix.transpose : Matrix ι ι ℝ → Matrix ι ι ℝ) := by
   change Continuous fun M : Matrix ι ι ℝ ↦ fun i j ↦ M j i
@@ -352,8 +372,8 @@ private lemma continuous_quadForm (x : ι → ℝ) :
     intro i _
     rw [Finset.mul_sum]
   rw [heq]
-  exact continuous_finset_sum Finset.univ fun i _ ↦
-    continuous_finset_sum Finset.univ fun j _ ↦
+  exact continuous_finsetSum Finset.univ fun i _ ↦
+    continuous_finsetSum Finset.univ fun j _ ↦
       continuous_const.mul (((continuous_apply j).comp (continuous_apply i)).mul
         continuous_const)
 
@@ -391,11 +411,9 @@ theorem isPSD_of_hasSum {F : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
       simp only [dotProduct, Matrix.mulVec, Matrix.sum_apply]
       simp_rw [Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
-      conv_lhs =>
-        arg 2
-        ext y
-        rw [Finset.sum_comm]
-      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro j _
+      exact Finset.sum_comm
     rw [hlin]
     exact Finset.sum_nonneg fun j _ ↦ (hF j).2 x
 
