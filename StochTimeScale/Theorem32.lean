@@ -355,8 +355,17 @@ theorem matrixEvolutionSecondMoment_succ_sub_eq_adjoint
   have h1 := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hsucc_eq
   have h2 := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hcor
   simp only [Matrix.sub_apply, stochasticAdjointLyapunovOperator, Matrix.of_apply]
-  rw [h1, h2]
-  simp only [expectedMatrix, Matrix.of_apply, Z, hEY, Matrix.transpose_transpose]
+  rw [h1, h2, hEY]
+  have hlhs_eq :
+      expectedMatrix P (fun ω ↦ (Z ω).transpose * Xn * Z ω) i j =
+        ∫ ω, ((1 + (graininess ω n) • A (graininess ω n)) * Xn *
+          (1 + (graininess ω n) • A (graininess ω n)).transpose) i j ∂P := by
+    simp [expectedMatrix, Matrix.of_apply, Z, Matrix.transpose_transpose]
+  rw [hlhs_eq]
+  change (∫ ω, ((1 + (graininess ω n) • A (graininess ω n)) * Xn *
+        (1 + (graininess ω n) • A (graininess ω n)).transpose) i j ∂P) - Xn i j =
+      ∫ ω, oneStepAdjointLyapunovIncrement
+        ((graininess ω 0) • A (graininess ω 0)) Xn i j ∂P
   have hsub_int :
       (∫ ω, ((1 + (graininess ω n) • A (graininess ω n)) * Xn *
           (1 + (graininess ω n) • A (graininess ω n)).transpose) i j ∂P) - Xn i j =
@@ -525,6 +534,7 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
         unfold quadraticEnergyIntegrand
         rw [hquad_eq]
         change dotProduct ((1 + Bn ω) *ᵥ xn ω) (Q *ᵥ ((1 + Bn ω) *ᵥ xn ω)) = _
+        symm
         rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
           Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
       have hquad_curr :
@@ -730,6 +740,7 @@ section Corollary35LTI
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] in
 /-- In the LTI case `A(μ) ≡ A`, the stochastic Lyapunov operator expands into
 first- and second-moment terms: `S_A(Q) = 𝔼[μ](Aᵀ Q + Q A) + 𝔼[μ²](Aᵀ Q A)`. -/
 theorem stochasticLyapunovOperator_const_eq
