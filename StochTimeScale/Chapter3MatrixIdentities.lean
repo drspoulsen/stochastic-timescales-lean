@@ -377,7 +377,11 @@ theorem expected_transpose_mul_mul_eq_mean_add_centered
       (expectedMatrix P B).transpose * Q * expectedMatrix P B +
         centeredLyapunovNoise P B Q := by
   ext i j
-  simp only [Matrix.add_apply, expectedMatrix, centeredLyapunovNoise, Matrix.of_apply]
+  change
+    (∫ ω, ((B ω).transpose * Q * B ω) i j ∂P) =
+      ((expectedMatrix P B).transpose * Q * expectedMatrix P B) i j +
+        ∫ ω, ((B ω - expectedMatrix P B).transpose * Q *
+          (B ω - expectedMatrix P B)) i j ∂P
   have h1 : ∀ ω,
       ((B ω).transpose * Q * B ω) i j =
         dotProduct (fun k ↦ B ω k i) (Q *ᵥ fun l ↦ B ω l j) :=
