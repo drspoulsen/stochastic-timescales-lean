@@ -179,11 +179,15 @@ section MatrixSeriesLemmas
 
 variable {ι : Type*} [Fintype ι]
 
+omit [Fintype ι] in
+private lemma continuous_matrix_entry (i j : ι) :
+    Continuous fun M : Matrix ι ι ℝ ↦ M i j :=
+  (continuous_apply j).comp (continuous_apply i)
+
 private lemma continuous_matrix_trace :
     Continuous (Matrix.trace : Matrix ι ι ℝ → ℝ) := by
   change Continuous fun M : Matrix ι ι ℝ ↦ ∑ i : ι, M i i
-  exact continuous_finsetSum Finset.univ fun i _ ↦
-    (continuous_apply i).comp (continuous_apply i)
+  exact continuous_finsetSum Finset.univ fun i _ ↦ continuous_matrix_entry i i
 
 /-- **Lemma 3.6** (Poulsen 2015, p. 61): if a matrix series `∑ A_k` converges
 to `S`, then `∑ tr(A_k)` converges to `tr(S)`. -/
@@ -321,7 +325,7 @@ theorem continuous_steinSeries [DecidableEq ι] (A : Matrix ι ι ℝ)
   rw [heq]
   exact continuous_finsetSum Finset.univ fun i _ ↦
     continuous_finsetSum Finset.univ fun j _ ↦
-      ((continuous_apply j).comp (continuous_apply i)).smul continuous_const
+      (continuous_matrix_entry i j).smul continuous_const
 
 /-- Real symmetric positive-semidefinite matrix predicate. -/
 def IsPSD (M : Matrix ι ι ℝ) : Prop :=
@@ -374,8 +378,7 @@ private lemma continuous_quadForm (x : ι → ℝ) :
   rw [heq]
   exact continuous_finsetSum Finset.univ fun i _ ↦
     continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (((continuous_apply j).comp (continuous_apply i)).mul
-        continuous_const)
+      continuous_const.mul ((continuous_matrix_entry i j).mul continuous_const)
 
 /-- Positive semidefiniteness is preserved under convergent series. -/
 theorem isPSD_of_hasSum {F : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
