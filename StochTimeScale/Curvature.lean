@@ -67,8 +67,8 @@ section PointwiseBounds
 lemma abs_lt_of_mem_ball_origin {M x y : ℝ}
     (hmem : (x, y) ∈ Metric.ball ((0 : ℝ), (0 : ℝ)) (1 / (2 * M))) :
     |x| < 1 / (2 * M) ∧ |y| < 1 / (2 * M) := by
-  rw [Metric.mem_ball, dist_zero_right, Prod.norm_def] at hmem
-  simpa [Real.norm_eq_abs, max_lt_iff] using hmem
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff] at hmem
+  simpa [Real.dist_eq] using hmem
 
 /-- On `|x| < 1 / (2 * M)` and `m ∈ [0, M]`, `1 + m * x ∈ [1/2, 3/2]`. -/
 lemma one_add_mul_bounds {M x m : ℝ} (hM : 0 < M)
@@ -173,6 +173,7 @@ lemma abs_logNormIntegrandDxx_le {M x y m : ℝ} (hM : 0 < M)
   have hmy := abs_le.mp (abs_mul_le_half hM hy hm0 hmM)
   have hD : (1 / 4 : ℝ) ≤ logNormDenom x y m :=
     (logNormDenom_bounds hM hx hy hm0 hmM).1
+  have hD2 : (1 / 16 : ℝ) ≤ logNormDenom x y m ^ 2 := by nlinarith
   have hD2pos : 0 < logNormDenom x y m ^ 2 := by positivity
   unfold logNormIntegrandDxx
   rw [abs_div, abs_of_pos hD2pos, div_le_iff₀ hD2pos, abs_mul,
@@ -181,7 +182,11 @@ lemma abs_logNormIntegrandDxx_le {M x y m : ℝ} (hM : 0 < M)
     rw [abs_le]
     constructor <;> nlinarith
   have hm2 : m ^ 2 ≤ M ^ 2 := by nlinarith
-  nlinarith
+  have h1 : m ^ 2 * |(m * y) ^ 2 - (1 + m * x) ^ 2| ≤ M ^ 2 * (5 / 2 : ℝ) :=
+    mul_le_mul hm2 hdiff (abs_nonneg _) (sq_nonneg M)
+  have h2 : M ^ 2 * (5 / 2 : ℝ) ≤ 40 * M ^ 2 * logNormDenom x y m ^ 2 := by
+    nlinarith [sq_nonneg M, hD2]
+  linarith
 
 lemma abs_logNormIntegrandDyy_le {M x y m : ℝ} (hM : 0 < M)
     (hx : |x| < 1 / (2 * M)) (hy : |y| < 1 / (2 * M))
@@ -201,6 +206,7 @@ lemma abs_logNormIntegrandDxy_le {M x y m : ℝ} (hM : 0 < M)
   have hmy : |m * y| ≤ 1 / 2 := abs_mul_le_half hM hy hm0 hmM
   have hD : (1 / 4 : ℝ) ≤ logNormDenom x y m :=
     (logNormDenom_bounds hM hx hy hm0 hmM).1
+  have hD2 : (1 / 16 : ℝ) ≤ logNormDenom x y m ^ 2 := by nlinarith
   have hD2pos : 0 < logNormDenom x y m ^ 2 := by positivity
   unfold logNormIntegrandDxy
   rw [abs_div, abs_of_pos hD2pos, div_le_iff₀ hD2pos, abs_neg]
@@ -209,8 +215,14 @@ lemma abs_logNormIntegrandDxy_le {M x y m : ℝ} (hM : 0 < M)
         (2 * m ^ 2 * (1 + m * x)) * (m * y) := by ring
     rw [heq, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * m ^ 2 * (1 + m * x))]
     have hm2 : m ^ 2 ≤ M ^ 2 := by nlinarith
-    nlinarith [abs_nonneg (m * y)]
-  nlinarith
+    have hleft : 2 * m ^ 2 * (1 + m * x) ≤ 3 * M ^ 2 := by nlinarith
+    have hmul :
+        2 * m ^ 2 * (1 + m * x) * |m * y| ≤ (3 * M ^ 2) * (1 / 2 : ℝ) :=
+      mul_le_mul hleft hmy (abs_nonneg (m * y)) (by positivity)
+    linarith
+  have h2 : (3 / 2 : ℝ) * M ^ 2 ≤ 24 * M ^ 2 * logNormDenom x y m ^ 2 := by
+    nlinarith [sq_nonneg M, hD2]
+  linarith
 
 end PointwiseBounds
 
@@ -220,8 +232,8 @@ lemma hasDerivAt_logNormDenom_x (x y m : ℝ) :
     HasDerivAt (fun u ↦ logNormDenom u y m) (2 * m * (1 + m * x)) x := by
   unfold logNormDenom
   have h1 : HasDerivAt (fun u ↦ 1 + m * u) m x := by
-    simpa using (hasDerivAt_const x (1 : ℝ)).add
-      ((hasDerivAt_id x).const_mul m)
+    convert (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_id x).const_mul m) using 1
+    ring
   have h2 : HasDerivAt (fun u ↦ (1 + m * u) ^ 2) (2 * (1 + m * x) ^ 1 * m) x :=
     h1.pow 2
   have h3 := h2.add (hasDerivAt_const x ((m * y) ^ 2))
@@ -264,8 +276,8 @@ lemma hasDerivAt_logNormIntegrandDx_x {x y m : ℝ} (hD : logNormDenom x y m ≠
   unfold logNormIntegrandDx logNormIntegrandDxx
   have hnum : HasDerivAt (fun u ↦ m * (1 + m * u)) (m ^ 2) x := by
     have h1 : HasDerivAt (fun u ↦ 1 + m * u) m x := by
-      simpa using (hasDerivAt_const x (1 : ℝ)).add
-        ((hasDerivAt_id x).const_mul m)
+      convert (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_id x).const_mul m) using 1
+      ring
     convert h1.const_mul m using 1
     ring
   have hdiv := hnum.div (hasDerivAt_logNormDenom_x x y m) hD
@@ -298,48 +310,48 @@ section Measurability
 private lemma measurable_logNormDenom (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormDenom x y m := by
   unfold logNormDenom
-  exact ((measurable_const.add (measurable_id.mul measurable_const)).pow_const 2).add
-    ((measurable_id.mul measurable_const).pow_const 2)
+  exact ((measurable_const.add (measurable_id.mul_const x)).pow_const 2).add
+    ((measurable_id.mul_const y).pow_const 2)
 
 private lemma measurable_logNormIntegrand (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormIntegrand x y m := by
   unfold logNormIntegrand
-  exact measurable_const.mul (Real.measurable_log.comp (measurable_logNormDenom x y))
+  exact (Real.measurable_log.comp (measurable_logNormDenom x y)).const_mul (1 / 2 : ℝ)
 
 private lemma measurable_logNormIntegrandDx (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormIntegrandDx x y m := by
   unfold logNormIntegrandDx
   exact (measurable_id.mul
-    (measurable_const.add (measurable_id.mul measurable_const))).div
+    (measurable_const.add (measurable_id.mul_const x))).div
     (measurable_logNormDenom x y)
 
 private lemma measurable_logNormIntegrandDy (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormIntegrandDy x y m := by
   unfold logNormIntegrandDy
-  exact ((measurable_id.pow_const 2).mul measurable_const).div
+  exact ((measurable_id.pow_const 2).mul_const y).div
     (measurable_logNormDenom x y)
 
 private lemma measurable_logNormIntegrandDxx (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormIntegrandDxx x y m := by
   unfold logNormIntegrandDxx
   exact ((measurable_id.pow_const 2).mul
-    (((measurable_id.mul measurable_const).pow_const 2).sub
-      ((measurable_const.add (measurable_id.mul measurable_const)).pow_const 2))).div
+    (((measurable_id.mul_const y).pow_const 2).sub
+      ((measurable_const.add (measurable_id.mul_const x)).pow_const 2))).div
     ((measurable_logNormDenom x y).pow_const 2)
 
 private lemma measurable_logNormIntegrandDyy (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormIntegrandDyy x y m := by
   unfold logNormIntegrandDyy
   exact ((measurable_id.pow_const 2).mul
-    (((measurable_const.add (measurable_id.mul measurable_const)).pow_const 2).sub
-      ((measurable_id.mul measurable_const).pow_const 2))).div
+    (((measurable_const.add (measurable_id.mul_const x)).pow_const 2).sub
+      ((measurable_id.mul_const y).pow_const 2))).div
     ((measurable_logNormDenom x y).pow_const 2)
 
 private lemma measurable_logNormIntegrandDxy (x y : ℝ) :
     Measurable fun m : ℝ ↦ logNormIntegrandDxy x y m := by
   unfold logNormIntegrandDxy
-  exact ((((measurable_const.mul (measurable_id.pow_const 3)).mul measurable_const).mul
-    (measurable_const.add (measurable_id.mul measurable_const))).neg).div
+  exact (((((measurable_id.pow_const 3).const_mul (2 : ℝ)).mul_const y).mul
+    (measurable_const.add (measurable_id.mul_const x))).neg).div
     ((measurable_logNormDenom x y).pow_const 2)
 
 end Measurability
@@ -674,7 +686,7 @@ theorem lemma_3_4
   have hpow : (a ^ 2 + (0 : ℝ) ^ 2) ^ (3 / 2 : ℝ) = a ^ 3 := by
     have hsq : a ^ 2 + (0 : ℝ) ^ 2 = a ^ (2 : ℕ) := by ring
     rw [hsq, ← Real.rpow_natCast a 2, ← Real.rpow_mul hmean_pos.le]
-    have hexp : (2 : ℝ) * (3 / 2 : ℝ) = (3 : ℕ) := by norm_num
+    have hexp : ((2 : ℕ) : ℝ) * (3 / 2 : ℝ) = ((3 : ℕ) : ℝ) := by norm_num
     rw [hexp, Real.rpow_natCast]
   rw [hpow]
   have hnum : -b * (0 : ℝ) ^ 2 - 2 * 0 * a * 0 + b * a ^ 2 = b * a ^ 2 := by ring
