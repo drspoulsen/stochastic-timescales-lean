@@ -793,13 +793,14 @@ theorem stochasticLyapunovOperator_const_rescaled_eq_stein
   set m1 : ℝ := ∫ ω, μ ω ∂P
   set m2 : ℝ := ∫ ω, μ ω ^ 2 ∂P
   have hc1 : (m2 / m1 ^ 2) * m1 = γ := by
-    dsimp [γ]
-    field_simp [hμ1_ne]
+    change (m2 / m1 ^ 2) * m1 = m2 / m1
+    rw [sq, div_mul_eq_mul_div, mul_div_mul_right _ _ hμ1_ne]
   have hc2 : (m2 / m1 ^ 2) * m2 = γ * γ := by
-    dsimp [γ]
-    field_simp [hμ1_ne]
+    change (m2 / m1 ^ 2) * m2 = (m2 / m1) * (m2 / m1)
+    rw [div_mul_div_comm, ← sq, div_mul_eq_mul_div]
   rw [hc1, hc2]
 
+omit [DecidableEq ι] in
 private lemma continuous_matrix_conj (A B : Matrix ι ι ℝ) :
     Continuous fun M : Matrix ι ι ℝ ↦ A * M * B := by
   have hEntry : ∀ r s : ι, Continuous fun M : Matrix ι ι ℝ ↦ M r s := fun r s ↦
@@ -835,12 +836,14 @@ theorem steinSeries_equation (F L : Matrix ι ι ℝ)
       HasSum (fun j : ℕ ↦ F.transpose * (F.transpose ^ j * L * F ^ j) * F)
         (F.transpose * steinSeries F L * F) := by
     rw [HasSum, SummationFilter.unconditional_filter]
+    have hhas : HasSum (fun j : ℕ ↦ F.transpose ^ j * L * F ^ j) (steinSeries F L) :=
+      hsum.hasSum
     have htend :
         Tendsto (fun s : Finset ℕ ↦
             F.transpose * (∑ j ∈ s, F.transpose ^ j * L * F ^ j) * F)
           atTop (𝓝 (F.transpose * steinSeries F L * F)) :=
       ((continuous_matrix_conj F.transpose F).tendsto (steinSeries F L)).comp
-        (by simpa only [HasSum, SummationFilter.unconditional_filter] using hsum.hasSum)
+        (by simpa only [HasSum, SummationFilter.unconditional_filter] using hhas)
     have hlin : ∀ s : Finset ℕ,
         F.transpose * (∑ j ∈ s, F.transpose ^ j * L * F ^ j) * F =
           ∑ j ∈ s, F.transpose * (F.transpose ^ j * L * F ^ j) * F := by
@@ -957,7 +960,7 @@ theorem corollary_3_5_lti_sufficiency
   apply le_of_eq
   simp only [Matrix.neg_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
     dotProduct, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-  rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+  rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _
   ring
