@@ -34,7 +34,7 @@ open scoped Matrix
 
 private lemma continuous_finsetSum {α X M : Type*} [TopologicalSpace X]
     [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M]
-    (s : Finset α) (f : α → X → M) (hf : ∀ a ∈ s, Continuous (f a)) :
+    (s : Finset α) {f : α → X → M} (hf : ∀ a ∈ s, Continuous (f a)) :
     Continuous fun x ↦ ∑ a ∈ s, f a x := by
   classical
   induction s using Finset.induction_on with
@@ -410,10 +410,13 @@ theorem isPSD_of_hasSum {F : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
           ∑ j ∈ s, dotProduct x (F j *ᵥ x) := by
       simp only [dotProduct, Matrix.mulVec, Matrix.sum_apply]
       simp_rw [Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro j _
-      exact Finset.sum_comm
+      calc
+        ∑ i, ∑ k, ∑ j ∈ s, x i * (F j i k * x k)
+            = ∑ i, ∑ j ∈ s, ∑ k, x i * (F j i k * x k) := by
+                apply Finset.sum_congr rfl
+                intro i _
+                exact Finset.sum_comm
+        _ = ∑ j ∈ s, ∑ i, ∑ k, x i * (F j i k * x k) := Finset.sum_comm
     rw [hlin]
     exact Finset.sum_nonneg fun j _ ↦ (hF j).2 x
 
