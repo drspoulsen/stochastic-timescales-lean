@@ -115,7 +115,6 @@ theorem hilgerDisc_subset_stochasticStabilityRegion
         2 * (z.re * (∫ ω, μ ω ∂P) + (‖z‖ ^ 2 / 2) * (∫ ω, μ ω ^ 2 ∂P)) := by
     dsimp [γ]
     field_simp [hμ_int_pos.ne']
-    ring
   have hrhs_neg :
       z.re * (∫ ω, μ ω ∂P) + (‖z‖ ^ 2 / 2) * (∫ ω, μ ω ^ 2 ∂P) < 0 := by
     linarith
