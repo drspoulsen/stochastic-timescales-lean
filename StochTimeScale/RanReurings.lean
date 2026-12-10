@@ -2,6 +2,10 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Topology.Algebra.InfiniteSum.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.Group
+import Mathlib.Topology.Algebra.InfiniteSum.Module
+import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Theorem 3.4 (Ran–Reurings Fixed-Point Theorem) & Matrix Lemmas 3.6–3.9
@@ -42,6 +46,7 @@ private lemma dist_T_le_of_comparable
     exact hcontract y x h
   · exact hcontract x y h
 
+omit [MetricSpace L] in
 private lemma iterate_comparable_of_comparable
     {T : L → L} (hmono : Monotone T) {x y : L} (hxy : x ≤ y ∨ y ≤ x) :
     ∀ n : ℕ, T^[n] x ≤ T^[n] y ∨ T^[n] y ≤ T^[n] x := by
@@ -165,6 +170,7 @@ private lemma continuous_matrix_trace :
 to `S`, then `∑ tr(A_k)` converges to `tr(S)`. -/
 theorem hasSum_trace {A : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ} (hA : HasSum A S) :
     HasSum (fun k ↦ Matrix.trace (A k)) (Matrix.trace S) := by
+  rw [HasSum, SummationFilter.unconditional_filter] at hA ⊢
   have hcomp :
       Tendsto (fun s : Finset ℕ ↦ Matrix.trace (∑ k ∈ s, A k))
         atTop (𝓝 (Matrix.trace S)) :=
@@ -174,7 +180,7 @@ theorem hasSum_trace {A : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ} (hA :
     intro s
     simp only [Matrix.trace, Matrix.diag, Matrix.sum_apply]
     exact Finset.sum_comm
-  simpa only [HasSum, hsum] using hcomp
+  simpa only [hsum] using hcomp
 
 /-- **Lemma 3.6** (`tsum` form): `tr(∑' k, A k) = ∑' k, tr(A k)` for any
 summable matrix series `A`. -/
@@ -330,8 +336,9 @@ lemma isPSD_conjTranspose_mul_self {M B : Matrix ι ι ℝ} (hM : IsPSD M) :
     exact hM.2 (B *ᵥ x)
 
 private lemma continuous_matrix_transpose :
-    Continuous (Matrix.transpose : Matrix ι ι ℝ → Matrix ι ι ℝ) :=
-  continuous_pi fun i ↦ continuous_pi fun j ↦
+    Continuous (Matrix.transpose : Matrix ι ι ℝ → Matrix ι ι ℝ) := by
+  change Continuous fun M : Matrix ι ι ℝ ↦ fun i j ↦ M j i
+  exact continuous_pi fun i ↦ continuous_pi fun j ↦
     (continuous_apply i).comp (continuous_apply j)
 
 private lemma continuous_quadForm (x : ι → ℝ) :
@@ -344,9 +351,6 @@ private lemma continuous_quadForm (x : ι → ℝ) :
     apply Finset.sum_congr rfl
     intro i _
     rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    ring
   rw [heq]
   exact continuous_finset_sum Finset.univ fun i _ ↦
     continuous_finset_sum Finset.univ fun j _ ↦
@@ -361,7 +365,8 @@ theorem isPSD_of_hasSum {F : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
   · have hT :
         Tendsto (fun s : Finset ℕ ↦ (∑ j ∈ s, F j).transpose)
           atTop (𝓝 S.transpose) :=
-      (continuous_matrix_transpose.tendsto S).comp hsum
+      (continuous_matrix_transpose.tendsto S).comp
+        (by simpa only [HasSum, SummationFilter.unconditional_filter] using hsum)
     have heq : ∀ s : Finset ℕ, (∑ j ∈ s, F j).transpose = ∑ j ∈ s, F j := by
       intro s
       ext i k
@@ -371,12 +376,14 @@ theorem isPSD_of_hasSum {F : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
       exact congrArg (fun M : Matrix ι ι ℝ ↦ M i k) (hF j).1
     have hT' : Tendsto (fun s : Finset ℕ ↦ ∑ j ∈ s, F j) atTop (𝓝 S.transpose) := by
       simpa only [heq] using hT
-    exact tendsto_nhds_unique hT' hsum
+    exact tendsto_nhds_unique hT'
+      (by simpa only [HasSum, SummationFilter.unconditional_filter] using hsum)
   · intro x
     have hQ :
         Tendsto (fun s : Finset ℕ ↦ dotProduct x ((∑ j ∈ s, F j) *ᵥ x))
           atTop (𝓝 (dotProduct x (S *ᵥ x))) :=
-      ((continuous_quadForm x).tendsto S).comp hsum
+      ((continuous_quadForm x).tendsto S).comp
+        (by simpa only [HasSum, SummationFilter.unconditional_filter] using hsum)
     refine ge_of_tendsto' hQ fun s ↦ ?_
     have hlin :
         dotProduct x ((∑ j ∈ s, F j) *ᵥ x) =
@@ -384,8 +391,10 @@ theorem isPSD_of_hasSum {F : ℕ → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
       simp only [dotProduct, Matrix.mulVec, Matrix.sum_apply]
       simp_rw [Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro i _
+      conv_lhs =>
+        arg 2
+        ext y
+        rw [Finset.sum_comm]
       rw [Finset.sum_comm]
     rw [hlin]
     exact Finset.sum_nonneg fun j _ ↦ (hF j).2 x
@@ -395,8 +404,7 @@ theorem steinSeries_isPSD [DecidableEq ι] (A M : Matrix ι ι ℝ)
     (hM : IsPSD M)
     (hsum : Summable fun j : ℕ ↦ A.transpose ^ j * M * A ^ j) :
     IsPSD (steinSeries A M) := by
-  apply isPSD_of_hasSum _ hsum.hasSum
-  intro j
+  refine isPSD_of_hasSum (fun j ↦ ?_) hsum.hasSum
   rw [← transpose_pow_eq A j]
   exact isPSD_conjTranspose_mul_self hM
 
