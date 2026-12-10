@@ -547,7 +547,7 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
         intro j _
         have hij := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hupd
         simp only [Matrix.sub_apply] at hij
-        rw [← mul_sub, hij]
+        rw [← sub_mul, hij]
       rw [hsub_quad]
       simp only [dotProduct, Matrix.mulVec]
       apply Finset.sum_congr rfl
@@ -756,15 +756,15 @@ theorem stochasticLyapunovOperator_const_eq
       unfold oneStepLyapunovIncrement
       simp only [Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul,
         smul_add, smul_smul, pow_two]
-      abel
     have hij := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hmat
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hij
+    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hij ⊢
     linarith
   simp only [stochasticLyapunovOperator, Matrix.of_apply, Matrix.add_apply,
     Matrix.smul_apply, smul_eq_mul]
   rw [integral_congr_ae (Eventually.of_forall hpt),
     integral_add (hμ1.const_mul _) (hμ2.const_mul _),
     integral_const_mul, integral_const_mul]
+  simp only [Matrix.add_apply]
   ring
 
 /-- **Corollary 3.5 (Stein Factorization, Poulsen 2015, p. 50):**
@@ -797,7 +797,7 @@ theorem stochasticLyapunovOperator_const_rescaled_eq_stein
     rw [sq, div_mul_eq_mul_div, mul_div_mul_right _ _ hμ1_ne]
   have hc2 : (m2 / m1 ^ 2) * m2 = γ * γ := by
     change (m2 / m1 ^ 2) * m2 = (m2 / m1) * (m2 / m1)
-    rw [div_mul_div_comm, ← sq, div_mul_eq_mul_div]
+    rw [div_mul_div_comm, div_mul_eq_mul_div, sq]
   rw [hc1, hc2]
 
 omit [DecidableEq ι] in
