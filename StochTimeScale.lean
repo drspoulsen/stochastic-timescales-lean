@@ -5,4 +5,5 @@ import StochTimeScale.Chapter3MatrixIdentities
 import StochTimeScale.Chapter5
 import StochTimeScale.Curvature
 import StochTimeScale.Lemma33
+import StochTimeScale.RanReurings
 import StochTimeScale.Theorem31Refinements
