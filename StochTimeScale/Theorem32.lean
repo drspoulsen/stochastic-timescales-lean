@@ -55,6 +55,25 @@ private lemma integrable_finsetSum_thm32 {α : Type*}
     rw [hsum]
     exact h1.add h2
 
+private lemma continuous_finsetSum_thm32 {α X M : Type*} [TopologicalSpace X]
+    [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M]
+    (s : Finset α) {f : α → X → M} (hf : ∀ a ∈ s, Continuous (f a)) :
+    Continuous fun x ↦ ∑ a ∈ s, f a x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp [continuous_const]
+  | insert a s ha ih =>
+    have h1 : Continuous (f a) := hf a (Finset.mem_insert_self a s)
+    have h2 : Continuous fun x ↦ ∑ b ∈ s, f b x :=
+      ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb)
+    have heq :
+        (fun x ↦ ∑ b ∈ insert a s, f b x) = fun x ↦ f a x + ∑ b ∈ s, f b x := by
+      ext x
+      simp [Finset.sum_insert ha]
+    rw [heq]
+    exact h1.add h2
+
 section TraceDuality
 
 variable {ι : Type*} [Fintype ι]
@@ -65,47 +84,19 @@ theorem trace_oneStepLyapunovIncrement_transpose_mul
     (B Q X : Matrix ι ι ℝ) :
     Matrix.trace ((oneStepLyapunovIncrement B Q).transpose * X) =
       Matrix.trace (Q.transpose * oneStepAdjointLyapunovIncrement B X) := by
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply,
-    oneStepLyapunovIncrement, oneStepAdjointLyapunovIncrement, Matrix.add_apply]
-  simp_rw [Finset.sum_mul, Finset.mul_sum]
-  have h1 :
-      (∑ i, ∑ k, ∑ l, (B l k * Q l i) * X k i) =
-        ∑ i, ∑ k, ∑ l, Q i l * (B l k * X k i) := by
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro l _
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  have h2 :
-      (∑ i, ∑ k, ∑ l, (Q k l * B l i) * X k i) =
-        ∑ i, ∑ k, ∑ l, Q i l * (X l k * B i k) := by
-    apply Finset.sum_congr rfl
-    intro i _
-    apply Finset.sum_congr rfl
-    intro k _
-    apply Finset.sum_congr rfl
-    intro l _
-    ring
-  have h3 :
-      (∑ i, ∑ k, ∑ l, ∑ m, (B l k * Q l m * B m i) * X k i) =
-        ∑ i, ∑ k, ∑ l, ∑ m, Q i l * (B l m * X m k * B i k) := by
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro l _
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro m _
-    ring
-  simp_rw [Finset.sum_add_distrib]
+  unfold oneStepLyapunovIncrement oneStepAdjointLyapunovIncrement
+  simp only [Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_transpose,
+    Matrix.add_mul, Matrix.mul_add, Matrix.trace_add]
+  have h1 : (Q.transpose * B * X).trace = (Q.transpose * (B * X)).trace := by
+    rw [Matrix.mul_assoc]
+  have h2 : (B.transpose * Q.transpose * X).trace =
+      (Q.transpose * (X * B.transpose)).trace := by
+    rw [Matrix.mul_assoc B.transpose Q.transpose X, Matrix.trace_mul_comm]
+    simp only [Matrix.mul_assoc]
+  have h3 : (B.transpose * (Q.transpose * B) * X).trace =
+      (Q.transpose * (B * X * B.transpose)).trace := by
+    rw [Matrix.mul_assoc B.transpose (Q.transpose * B) X, Matrix.trace_mul_comm]
+    simp only [Matrix.mul_assoc]
   rw [h1, h2, h3]
 
 /-- Expectation-level Frobenius trace duality for random matrix coefficients `B`. -/
@@ -220,8 +211,8 @@ private lemma measurable_oneStepLyapunovIncrement_entry
   refine ((Finset.measurable_sum Finset.univ fun k _ ↦ (hB k i).mul measurable_const).add
     (Finset.measurable_sum Finset.univ fun k _ ↦ measurable_const.mul (hB k j))).add ?_
   refine Finset.measurable_sum Finset.univ fun k _ ↦
-    Finset.measurable_sum Finset.univ fun l _ ↦ ?_
-  exact ((hB l i).mul measurable_const).mul (hB k j)
+    (Finset.measurable_sum Finset.univ fun l _ ↦ (hB l i).mul measurable_const).mul
+      (hB k j)
 
 private lemma measurable_oneStepAdjointLyapunovIncrement_entry
     (A : ℝ → Matrix ι ι ℝ) (hA : ∀ i j, Measurable fun r : ℝ ↦ A r i j)
@@ -234,8 +225,8 @@ private lemma measurable_oneStepAdjointLyapunovIncrement_entry
   refine ((Finset.measurable_sum Finset.univ fun k _ ↦ (hB i k).mul measurable_const).add
     (Finset.measurable_sum Finset.univ fun k _ ↦ measurable_const.mul (hB j k))).add ?_
   refine Finset.measurable_sum Finset.univ fun k _ ↦
-    Finset.measurable_sum Finset.univ fun l _ ↦ ?_
-  exact ((hB i l).mul measurable_const).mul (hB j k)
+    (Finset.measurable_sum Finset.univ fun l _ ↦ (hB i l).mul measurable_const).mul
+      (hB j k)
 
 /-- Step independence `IndepFun (graininess · n) (matrixEvolution ... n x)` implies
 `HasCorollary34ProductFactorization` for the one-step transition transpose and
@@ -391,9 +382,8 @@ section LyapunovSufficiency
 
 variable {ι : Type*} [Fintype ι]
 
-omit [Fintype ι] in
 /-- On `ι → ℝ` with the inherited sup norm, `‖v‖² ≤ ∑ i, v i ^ 2`. -/
-lemma pi_norm_sq_le_sum_sq [Fintype ι] (v : ι → ℝ) :
+lemma pi_norm_sq_le_sum_sq (v : ι → ℝ) :
     ‖v‖ ^ 2 ≤ ∑ i : ι, v i ^ 2 := by
   have hnonneg : 0 ≤ ∑ i : ι, v i ^ 2 :=
     Finset.sum_nonneg fun i _ ↦ sq_nonneg (v i)
@@ -443,7 +433,7 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
     (hLyapInt : ∀ i j, Integrable
       (fun ω ↦ oneStepLyapunovIncrement
         ((graininess ω 0) • A (graininess ω 0)) Q i j) P)
-    (hStepIncInt : ∀ n x i j, Integrable
+    (hStepIncInt : ∀ n i j, Integrable
       (fun ω ↦ oneStepLyapunovIncrement
         ((graininess ω n) • A (graininess ω n)) Q i j) P)
     (hMoments : HasIntegrableLyapunovMoments P
@@ -468,6 +458,16 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
   have hα_le : α ≤ c₃ / c₂ := min_le_left _ _
   let S : Matrix ι ι ℝ :=
     stochasticLyapunovOperator P (fun ω ↦ graininess ω 0) A Q hL2 hLyapInt
+  have hquad_eq : ∀ (v : ι → ℝ),
+      (∑ i, ∑ j, v i * Q i j * v j) = dotProduct v (Q *ᵥ v) := by
+    intro v
+    simp only [dotProduct, Matrix.mulVec]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
   refine matrixEvolution_meanSquareExponentiallyStable P graininess A Q
     hc₁ hc₂' hα₀ hα₁ ?_ ?_ hMoments ?_
   · intro n x
@@ -478,17 +478,11 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
       have h1 := mul_le_mul_of_nonneg_left
         (pi_norm_sq_le_sum_sq (matrixEvolution graininess A n x ω)) hc₁.le
       have h2 := hQ_lower (matrixEvolution graininess A n x ω)
-      have hquad :
-          dotProduct (matrixEvolution graininess A n x ω)
-              (Q *ᵥ matrixEvolution graininess A n x ω) =
-            quadraticEnergyIntegrand (matrixEvolution graininess A) Q n x ω := by
-        simp only [dotProduct, Matrix.mulVec, quadraticEnergyIntegrand]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _
-        ring
+      have hquad := hquad_eq (matrixEvolution graininess A n x ω)
+      change c₁ * ‖matrixEvolution graininess A n x ω‖ ^ 2 ≤
+        ∑ i, ∑ j, matrixEvolution graininess A n x ω i * Q i j *
+          matrixEvolution graininess A n x ω j
+      rw [hquad]
       linarith
     have hint_lhs :
         Integrable (fun ω ↦ c₁ * ‖matrixEvolution graininess A n x ω‖ ^ 2) P :=
@@ -500,20 +494,14 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
         quadraticEnergyIntegrand (matrixEvolution graininess A) Q 0 x ω ≤
           c₂' * ‖matrixEvolution graininess A 0 x ω‖ ^ 2 := by
       intro ω
-      have hquad :
-          quadraticEnergyIntegrand (matrixEvolution graininess A) Q 0 x ω =
-            dotProduct (matrixEvolution graininess A 0 x ω)
-              (Q *ᵥ matrixEvolution graininess A 0 x ω) := by
-        simp only [dotProduct, Matrix.mulVec, quadraticEnergyIntegrand]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _
-        ring
+      have hquad := hquad_eq (matrixEvolution graininess A 0 x ω)
       have h1 := hQ_upper (matrixEvolution graininess A 0 x ω)
       have h2 := mul_le_mul_of_nonneg_left
         (sum_sq_le_card_mul_pi_norm_sq (matrixEvolution graininess A 0 x ω)) hc₂.le
+      change (∑ i, ∑ j, matrixEvolution graininess A 0 x ω i * Q i j *
+          matrixEvolution graininess A 0 x ω j) ≤
+        c₂' * ‖matrixEvolution graininess A 0 x ω‖ ^ 2
+      rw [hquad]
       dsimp [c₂', cardR]
       linarith
     have hint_rhs :
@@ -534,31 +522,15 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
       have hquad_next :
           quadraticEnergyIntegrand (matrixEvolution graininess A) Q (n + 1) x ω =
             dotProduct (xn ω) (((1 + Bn ω).transpose * Q * (1 + Bn ω)) *ᵥ xn ω) := by
-        simp only [quadraticEnergyIntegrand, matrixEvolution_succ, xn, Bn,
-          dotProduct, Matrix.mulVec, Matrix.mul_apply, Matrix.transpose_apply]
-        simp_rw [Finset.sum_mul, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl
-        intro j _
-        apply Finset.sum_congr rfl
-        intro k _
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl
-        intro l _
-        ring
+        unfold quadraticEnergyIntegrand
+        rw [hquad_eq]
+        change dotProduct ((1 + Bn ω) *ᵥ xn ω) (Q *ᵥ ((1 + Bn ω) *ᵥ xn ω)) = _
+        rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+          Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
       have hquad_curr :
           quadraticEnergyIntegrand (matrixEvolution graininess A) Q n x ω =
-            dotProduct (xn ω) (Q *ᵥ xn ω) := by
-        simp only [quadraticEnergyIntegrand, xn, dotProduct, Matrix.mulVec]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _
-        ring
+            dotProduct (xn ω) (Q *ᵥ xn ω) :=
+        hquad_eq (xn ω)
       rw [hquad_next, hquad_curr]
       have hsub_quad :
           dotProduct (xn ω) (((1 + Bn ω).transpose * Q * (1 + Bn ω)) *ᵥ xn ω) -
@@ -593,7 +565,8 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
         (hindep n x).comp
           (measurable_oneStepLyapunovIncrement_entry A hA Q i j)
           ((measurable_pi_apply i).mul (measurable_pi_apply j))
-      exact hind.integrable_mul (hStepIncInt n x i j) (hStatePairInt n x i j)
+      exact (hind.integrable_mul (hStepIncInt n i j) (hStatePairInt n x i j)).congr
+        (Eventually.of_forall fun _ ↦ rfl)
     have hfactor_int : ∀ i j,
         (∫ ω, oneStepLyapunovIncrement (Bn ω) Q i j * (xn ω i * xn ω j) ∂P) =
           S i j * (∫ ω, xn ω i * xn ω j ∂P) := by
@@ -605,7 +578,7 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
           (measurable_oneStepLyapunovIncrement_entry A hA Q i j)
           ((measurable_pi_apply i).mul (measurable_pi_apply j))
       have hmul := hind.integral_mul_eq_mul_integral
-        (hStepIncInt n x i j).aestronglyMeasurable
+        (hStepIncInt n i j).aestronglyMeasurable
         (hStatePairInt n x i j).aestronglyMeasurable
       have hmeas_φ : StronglyMeasurable fun r : ℝ ↦
           oneStepLyapunovIncrement (r • A r) Q i j :=
@@ -669,14 +642,8 @@ theorem meanSquareExponentiallyStable_of_lyapunovEquation
       intro ω
       have hquad_xn :
           quadraticEnergyIntegrand (matrixEvolution graininess A) Q n x ω =
-            dotProduct (xn ω) (Q *ᵥ xn ω) := by
-        simp only [quadraticEnergyIntegrand, xn, dotProduct, Matrix.mulVec]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _
-        ring
+            dotProduct (xn ω) (Q *ᵥ xn ω) :=
+        hquad_eq (xn ω)
       have hQ_nonneg : 0 ≤ dotProduct (xn ω) (Q *ᵥ xn ω) :=
         le_trans
           (mul_nonneg hc₁.le (Finset.sum_nonneg fun i _ ↦ sq_nonneg (xn ω i)))
@@ -736,7 +703,7 @@ theorem meanSquareAsymptoticallyStable_of_lyapunovEquation
     (hLyapInt : ∀ i j, Integrable
       (fun ω ↦ oneStepLyapunovIncrement
         ((graininess ω 0) • A (graininess ω 0)) Q i j) P)
-    (hStepIncInt : ∀ n x i j, Integrable
+    (hStepIncInt : ∀ n i j, Integrable
       (fun ω ↦ oneStepLyapunovIncrement
         ((graininess ω n) • A (graininess ω n)) Q i j) P)
     (hMoments : HasIntegrableLyapunovMoments P
@@ -833,6 +800,27 @@ theorem stochasticLyapunovOperator_const_rescaled_eq_stein
     field_simp [hμ1_ne]
   rw [hc1, hc2]
 
+private lemma continuous_matrix_conj (A B : Matrix ι ι ℝ) :
+    Continuous fun M : Matrix ι ι ℝ ↦ A * M * B := by
+  have hEntry : ∀ r s : ι, Continuous fun M : Matrix ι ι ℝ ↦ M r s := fun r s ↦
+    (continuous_apply s).comp (continuous_apply r)
+  change Continuous fun M : Matrix ι ι ℝ ↦ fun i j ↦ (A * M * B) i j
+  refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+  have hpt : (fun M : Matrix ι ι ℝ ↦ (A * M * B) i j) =
+      fun M : Matrix ι ι ℝ ↦ ∑ k : ι, ∑ l : ι, A i l * (M l k * B k j) := by
+    ext M
+    simp only [Matrix.mul_apply]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro l _
+    ring
+  rw [hpt]
+  exact continuous_finsetSum_thm32 Finset.univ fun k _ ↦
+    continuous_finsetSum_thm32 Finset.univ fun l _ ↦
+      continuous_const.mul ((hEntry l k).mul continuous_const)
+
 /-- Discrete Stein series fixed-point equation: when `S(L) = ∑' j, (Fᵀ)^j L F^j`
 converges, `Fᵀ S(L) F - S(L) = -L`. -/
 theorem steinSeries_equation (F L : Matrix ι ι ℝ)
@@ -846,17 +834,19 @@ theorem steinSeries_equation (F L : Matrix ι ι ℝ)
   have hconj :
       HasSum (fun j : ℕ ↦ F.transpose * (F.transpose ^ j * L * F ^ j) * F)
         (F.transpose * steinSeries F L * F) := by
-    have hleft :
-        HasSum (fun j : ℕ ↦ F.transpose * (F.transpose ^ j * L * F ^ j))
-          (F.transpose * steinSeries F L) :=
-      (continuous_const.matrix_mul continuous_id).tendsto _ |>.comp
+    rw [HasSum, SummationFilter.unconditional_filter]
+    have htend :
+        Tendsto (fun s : Finset ℕ ↦
+            F.transpose * (∑ j ∈ s, F.transpose ^ j * L * F ^ j) * F)
+          atTop (𝓝 (F.transpose * steinSeries F L * F)) :=
+      ((continuous_matrix_conj F.transpose F).tendsto (steinSeries F L)).comp
         (by simpa only [HasSum, SummationFilter.unconditional_filter] using hsum.hasSum)
-    have hboth :
-        HasSum (fun j : ℕ ↦ (F.transpose * (F.transpose ^ j * L * F ^ j)) * F)
-          ((F.transpose * steinSeries F L) * F) :=
-      (continuous_id.matrix_mul continuous_const).tendsto _ |>.comp
-        (by simpa only [HasSum, SummationFilter.unconditional_filter] using hleft)
-    exact hboth
+    have hlin : ∀ s : Finset ℕ,
+        F.transpose * (∑ j ∈ s, F.transpose ^ j * L * F ^ j) * F =
+          ∑ j ∈ s, F.transpose * (F.transpose ^ j * L * F ^ j) * F := by
+      intro s
+      rw [Matrix.mul_sum, Matrix.sum_mul]
+    simpa only [hlin] using htend
   have heq :
       (fun j : ℕ ↦ F.transpose * (F.transpose ^ j * L * F ^ j) * F) =
         fun j : ℕ ↦ F.transpose ^ (j + 1) * L * F ^ (j + 1) := by
@@ -894,7 +884,7 @@ theorem corollary_3_5_lti_sufficiency
         ((graininess ω 0) • A)
         (steinSeries ((1 : Matrix ι ι ℝ) +
           ((∫ ω', graininess ω' 0 ^ 2 ∂P) / (∫ ω', graininess ω' 0 ∂P)) • A) 1) i j) P)
-    (hStepIncInt : ∀ n x i j, Integrable
+    (hStepIncInt : ∀ n i j, Integrable
       (fun ω ↦ oneStepLyapunovIncrement
         ((graininess ω n) • A)
         (steinSeries ((1 : Matrix ι ι ℝ) +
@@ -942,7 +932,10 @@ theorem corollary_3_5_lti_sufficiency
     have hmul : (m2 / m1 ^ 2) •
         stochasticLyapunovOperator P μ0 (fun _ ↦ A) Q hL2 hLyapInt =
         -(1 : Matrix ι ι ℝ) := by
-      simpa [γ, F, Q, m1, m2, hstein_eq] using hresc
+      change (m2 / m1 ^ 2) •
+          stochasticLyapunovOperator P μ0 (fun _ ↦ A) Q hL2 hLyapInt =
+        F.transpose * Q * F - Q at hresc
+      rw [hresc, hstein_eq]
     calc
       stochasticLyapunovOperator P μ0 (fun _ ↦ A) Q hL2 hLyapInt =
           (c₃ * (m2 / m1 ^ 2)) •
@@ -961,10 +954,13 @@ theorem corollary_3_5_lti_sufficiency
     hMoments hStatePairInt hQ_lower hQ_upper ?_
   intro v
   rw [hS_eq]
+  apply le_of_eq
   simp only [Matrix.neg_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-    dotProduct_neg, dotProduct_smul, smul_eq_mul, dotProduct]
-  ring_nf
-  rfl
+    dotProduct, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
 
 end Corollary35LTI
 
