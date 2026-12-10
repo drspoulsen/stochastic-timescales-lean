@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,3 +19,10 @@ jobs:
         with:
           use-github-cache: true
           build-args: "StochTimeScale"
+      - name: Post build errors to PR
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LOG=$(lake build StochTimeScale 2>&1 | tail -n 120 || true)
+          gh pr comment "${{ github.event.pull_request.number }}" --body "$(printf '### `lake build` failure (`%s`)\n```text\n%s\n```' "${GITHUB_SHA::7}" "$LOG")"
