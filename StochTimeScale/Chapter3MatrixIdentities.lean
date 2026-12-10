@@ -32,12 +32,17 @@ private lemma integrable_finsetSum_aux {α : Type*}
   classical
   induction s using Finset.induction_on with
   | empty =>
-    simpa using (integrable_zero Ω ℝ P)
+    simp
   | insert a s ha ih =>
     have h1 : Integrable (f a) P := hf a (Finset.mem_insert_self a s)
     have h2 : Integrable (fun ω ↦ ∑ b ∈ s, f b ω) P :=
       ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb)
-    simpa [Finset.sum_insert ha] using h1.add h2
+    have hsum :
+        (fun ω ↦ ∑ b ∈ insert a s, f b ω) = f a + fun ω ↦ ∑ b ∈ s, f b ω := by
+      ext ω
+      simp [Finset.sum_insert ha]
+    rw [hsum]
+    exact h1.add h2
 
 section CrossCovariance
 
@@ -65,8 +70,8 @@ theorem crossCovarianceMatrix_apply_eq_sub
   have h3 : Integrable (fun ω ↦ u ω i * v ω j - ev * u ω i) P := huv.sub h1
   have h4 : Integrable (fun ω ↦ (u ω i * v ω j - ev * u ω i) - eu * v ω j) P :=
     h3.sub h2
-  rw [crossCovarianceMatrix_apply,
-    integral_congr_ae (Filter.Eventually.of_forall hpoint),
+  simp only [crossCovarianceMatrix, Matrix.of_apply]
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpoint),
     integral_add h4 (integrable_const _),
     integral_sub h3 h2,
     integral_sub huv h1,
@@ -83,7 +88,7 @@ theorem crossCovarianceMatrix_self_transpose
     (P : Measure Ω) (u : Ω → ι → ℝ) :
     (crossCovarianceMatrix P u u).transpose = crossCovarianceMatrix P u u := by
   ext i j
-  simp only [Matrix.transpose_apply, crossCovarianceMatrix_apply]
+  simp only [Matrix.transpose_apply, crossCovarianceMatrix, Matrix.of_apply]
   apply integral_congr_ae
   exact Filter.Eventually.of_forall fun ω ↦ mul_comm _ _
 
@@ -180,7 +185,8 @@ theorem expected_quadForm_eq_trace_cov_transpose
   apply Finset.sum_congr rfl
   intro j _
   have hcov := crossCovarianceMatrix_apply_eq_sub P u v i j (hu i) (hv j) (huv i j)
-  rw [hcov, expectedMatrix_apply]
+  rw [hcov]
+  simp only [expectedMatrix, Matrix.of_apply]
   ring
 
 /-- Alias for `expected_quadForm_eq_trace_cov_transpose` (**Lemma 3.2**). -/
@@ -305,7 +311,7 @@ theorem expected_quadForm_eq_mean_add_centered
         (Q i j))]
     apply Finset.sum_congr rfl
     intro j _
-    simpa [crossCovarianceMatrix_apply] using
+    simpa [crossCovarianceMatrix, Matrix.of_apply] using
       integral_const_mul (Q i j)
         (fun ω ↦ (u ω i - expectedVec P u i) * (v ω j - expectedVec P v j))
   have hrhs_mean :
@@ -371,7 +377,7 @@ theorem expected_transpose_mul_mul_eq_mean_add_centered
       (expectedMatrix P B).transpose * Q * expectedMatrix P B +
         centeredLyapunovNoise P B Q := by
   ext i j
-  simp only [Matrix.add_apply, expectedMatrix_apply, centeredLyapunovNoise]
+  simp only [Matrix.add_apply, expectedMatrix, centeredLyapunovNoise, Matrix.of_apply]
   have h1 : ∀ ω,
       ((B ω).transpose * Q * B ω) i j =
         dotProduct (fun k ↦ B ω k i) (Q *ᵥ fun l ↦ B ω l j) :=
@@ -388,7 +394,7 @@ theorem expected_transpose_mul_mul_eq_mean_add_centered
           (fun k ↦ B ω k i - expectedVec P (fun ω' k' ↦ B ω' k' i) k)
           (Q *ᵥ fun l ↦ B ω l j - expectedVec P (fun ω' l' ↦ B ω' l' j) l) := by
     intro ω
-    simpa [Matrix.sub_apply, expectedMatrix_apply, expectedVec_apply] using
+    simpa [Matrix.sub_apply, expectedMatrix, expectedVec, Matrix.of_apply] using
       transpose_mul_mul_apply (B ω - expectedMatrix P B) Q i j
   rw [integral_congr_ae (Filter.Eventually.of_forall h1), h2,
     integral_congr_ae (Filter.Eventually.of_forall h3)]
@@ -444,7 +450,7 @@ theorem expected_oneStepLyapunovIncrement_eq_mean_add_centered
       expectedMatrix P (fun ω ↦ (B ω).transpose * Q) =
         (expectedMatrix P B).transpose * Q := by
     ext i j
-    simp only [expectedMatrix_apply, Matrix.mul_apply, Matrix.transpose_apply]
+    simp only [expectedMatrix, Matrix.of_apply, Matrix.mul_apply, Matrix.transpose_apply]
     rw [integral_finsetSum Finset.univ (fun k _ ↦ (hB k i).mul_const (Q k j))]
     apply Finset.sum_congr rfl
     intro k _
@@ -452,7 +458,7 @@ theorem expected_oneStepLyapunovIncrement_eq_mean_add_centered
   have hQB_eq :
       expectedMatrix P (fun ω ↦ Q * B ω) = Q * expectedMatrix P B := by
     ext i j
-    simp only [expectedMatrix_apply, Matrix.mul_apply]
+    simp only [expectedMatrix, Matrix.of_apply, Matrix.mul_apply]
     rw [integral_finsetSum Finset.univ (fun k _ ↦ (hB k j).const_mul (Q i k))]
     apply Finset.sum_congr rfl
     intro k _
@@ -464,13 +470,17 @@ theorem expected_oneStepLyapunovIncrement_eq_mean_add_centered
           ((B ω).transpose * Q * B ω) i j := by
     intro ω
     rfl
-  rw [expectedMatrix_apply, integral_congr_ae (Filter.Eventually.of_forall hpoint),
-    integral_add ((hBtQ_int i j).add (hQB_int i j)) (hBtQB_int i j),
+  have hsum12_int :
+      Integrable (fun ω ↦ ((B ω).transpose * Q) i j + (Q * B ω) i j) P :=
+    (hBtQ_int i j).add (hQB_int i j)
+  simp only [expectedMatrix, Matrix.of_apply]
+  rw [integral_congr_ae (Filter.Eventually.of_forall hpoint),
+    integral_add hsum12_int (hBtQB_int i j),
     integral_add (hBtQ_int i j) (hQB_int i j)]
   have h1 := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hBtQ_eq
   have h2 := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hQB_eq
   have h3 := congrArg (fun M : Matrix ι ι ℝ ↦ M i j) hquad
-  simp only [expectedMatrix_apply, Matrix.add_apply] at h1 h2 h3 ⊢
+  simp only [expectedMatrix, Matrix.of_apply, Matrix.add_apply] at h1 h2 h3 ⊢
   rw [h1, h2, h3]
   change
     (((expectedMatrix P B).transpose * Q) i j + (Q * expectedMatrix P B) i j) +
@@ -510,21 +520,19 @@ theorem hasCorollary34ProductFactorization_of_entrywise_indepFun
     hindep_sub.integral_mul_eq_mul_integral h1 h2
 
 /-- Derive `HasCorollary34ProductFactorization` from full random-matrix
-independence `IndepFun X Y P`. -/
+independence `IndepFun X Y P` (for any measurable structure on `Matrix ι ι ℝ`
+making coordinate projections measurable). -/
 theorem hasCorollary34ProductFactorization_of_indepFun
+    [MeasurableSpace (Matrix ι ι ℝ)]
     (P : Measure Ω) (X Y : Ω → Matrix ι ι ℝ)
+    (hmeas : ∀ i j, Measurable (fun M : Matrix ι ι ℝ ↦ M i j))
     (hXInt : ∀ i j k l, Integrable (fun ω ↦ X ω k i * X ω l j) P)
     (hYInt : ∀ k l, Integrable (fun ω ↦ Y ω k l) P)
     (hindep : IndepFun X Y P) :
     HasCorollary34ProductFactorization P X Y := by
   apply hasCorollary34ProductFactorization_of_entrywise_indepFun P X Y hXInt hYInt
   intro i j k l
-  have hφ : Measurable (fun M : Matrix ι ι ℝ ↦ M k i * M l j) :=
-    ((measurable_pi_apply i).comp (measurable_pi_apply k)).mul
-      ((measurable_pi_apply j).comp (measurable_pi_apply l))
-  have hψ : Measurable (fun M : Matrix ι ι ℝ ↦ M k l) :=
-    (measurable_pi_apply l).comp (measurable_pi_apply k)
-  exact hindep.comp hφ hψ
+  exact hindep.comp ((hmeas k i).mul (hmeas l j)) (hmeas k l)
 
 end IndependenceBridge
 
