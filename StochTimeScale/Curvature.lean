@@ -232,8 +232,9 @@ lemma hasDerivAt_logNormDenom_x (x y m : ℝ) :
     HasDerivAt (fun u ↦ logNormDenom u y m) (2 * m * (1 + m * x)) x := by
   unfold logNormDenom
   have h1 : HasDerivAt (fun u ↦ 1 + m * u) m x := by
-    convert (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_id x).const_mul m) using 1
-    ring
+    have hmul : HasDerivAt (fun u ↦ m * u) m x := by
+      simpa using (hasDerivAt_id x).const_mul m
+    exact hmul.const_add (1 : ℝ)
   have h2 : HasDerivAt (fun u ↦ (1 + m * u) ^ 2) (2 * (1 + m * x) ^ 1 * m) x :=
     h1.pow 2
   have h3 := h2.add (hasDerivAt_const x ((m * y) ^ 2))
@@ -276,8 +277,9 @@ lemma hasDerivAt_logNormIntegrandDx_x {x y m : ℝ} (hD : logNormDenom x y m ≠
   unfold logNormIntegrandDx logNormIntegrandDxx
   have hnum : HasDerivAt (fun u ↦ m * (1 + m * u)) (m ^ 2) x := by
     have h1 : HasDerivAt (fun u ↦ 1 + m * u) m x := by
-      convert (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_id x).const_mul m) using 1
-      ring
+      have hmul : HasDerivAt (fun u ↦ m * u) m x := by
+        simpa using (hasDerivAt_id x).const_mul m
+      exact hmul.const_add (1 : ℝ)
     convert h1.const_mul m using 1
     ring
   have hdiv := hnum.div (hasDerivAt_logNormDenom_x x y m) hD
