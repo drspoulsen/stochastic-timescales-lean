@@ -200,6 +200,7 @@ lemma integral_comp_eq_of_isIIDGraininess
     ← integral_map (hiid.1 0).aemeasurable hφ.aestronglyMeasurable,
     hmap]
 
+omit [DecidableEq ι] in
 private lemma measurable_oneStepLyapunovIncrement_entry
     (A : ℝ → Matrix ι ι ℝ) (hA : ∀ i j, Measurable fun r : ℝ ↦ A r i j)
     (Q : Matrix ι ι ℝ) (i j : ι) :
@@ -214,6 +215,7 @@ private lemma measurable_oneStepLyapunovIncrement_entry
     (Finset.measurable_sum Finset.univ fun l _ ↦ (hB l i).mul measurable_const).mul
       (hB k j)
 
+omit [DecidableEq ι] in
 private lemma measurable_oneStepAdjointLyapunovIncrement_entry
     (A : ℝ → Matrix ι ι ℝ) (hA : ∀ i j, Measurable fun r : ℝ ↦ A r i j)
     (Q : Matrix ι ι ℝ) (i j : ι) :
@@ -257,8 +259,9 @@ theorem hasCorollary34ProductFactorization_of_step_indep
     (hB i k).mul (hB j l)
   have hψ : Measurable fun v : ι → ℝ ↦ v k * v l :=
     (measurable_pi_apply k).mul (measurable_pi_apply l)
-  simpa [Matrix.transpose_apply, Matrix.of_apply] using hindep.comp hφ hψ
+  simpa [Function.comp_def, Matrix.transpose_apply, Matrix.of_apply] using hindep.comp hφ hψ
 
+omit [DecidableEq ι] in
 private lemma outerProduct_mulVec (M : Matrix ι ι ℝ) (v : ι → ℝ) :
     (Matrix.of fun i j ↦ (M *ᵥ v) i * (M *ᵥ v) j) =
       M * (Matrix.of fun i j ↦ v i * v j) * M.transpose := by
@@ -336,8 +339,8 @@ theorem matrixEvolutionSecondMoment_succ_sub_eq_adjoint
       hZInt hYInt
   have hcor := corollary_3_4 P Z Y hfactor
     (fun k l ↦ by simpa [Y, Matrix.of_apply] using hYInt k l)
-    (fun i j k l ↦ by simpa [Z, Y, hEY, Matrix.of_apply] using hTripleInt i j k l)
-    (fun i j k ↦ by simpa [Z, Y, hEY, Matrix.of_apply] using hOuterInt i j k)
+    (fun i j k l ↦ by dsimp only [Z, Y, Matrix.of_apply]; rw [hEY]; exact hTripleInt i j k l)
+    (fun i j k ↦ by dsimp only [Z, Y, Matrix.of_apply]; rw [hEY]; exact hOuterInt i j k)
     (fun i j ↦ by simpa [Z, Y, Matrix.transpose_transpose] using hMatrixIntLeft i j)
     (fun i j ↦ by simpa [Z, hEY, Matrix.transpose_transpose] using hMatrixIntRight i j)
   have hsucc_eq :

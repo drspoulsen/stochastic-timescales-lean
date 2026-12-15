@@ -4,7 +4,13 @@ import StochTimeScale.Chapter3Matrix
 import StochTimeScale.Chapter3MatrixIdentities
 import StochTimeScale.Chapter5
 import StochTimeScale.Curvature
+import StochTimeScale.Examples19MSS
 import StochTimeScale.Lemma33
+import StochTimeScale.MatrixSpectral
+import StochTimeScale.ObserverControl
+import StochTimeScale.OperatorSpectral
 import StochTimeScale.RanReurings
 import StochTimeScale.Theorem31Refinements
 import StochTimeScale.Theorem32
+import StochTimeScale.Theorem32Complete
+import StochTimeScale.Theorem35
