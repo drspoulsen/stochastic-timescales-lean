@@ -1,0 +1,30 @@
+\documentclass{report}
+
+\usepackage{amssymb, amsthm, amsmath}
+\usepackage{hyperref}
+\usepackage[showmore, dep_graph]{blueprint}
+
+\input{macros/common}
+\input{macros/web}
+
+\home{https://dylanpoulsen.com/stochastic-timescales-lean}
+\github{https://github.com/drspoulsen/stochastic-timescales-lean}
+\dochome{https://dylanpoulsen.com/stochastic-timescales-lean/docs}
+
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Mean Square Stability for Systems on Stochastically Generated Discrete Time Scales --- Lean 4 Blueprint}
+\author{Dylan Poulsen, John M.\ Davis, and Ian A.\ Gravagne}
+
+\begin{document}
+\maketitle
+\input{content}
+\end{document}

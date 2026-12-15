@@ -1,3 +1,7 @@
 .lake/
 .DS_Store
 19_MSS.pdf
+_site/
+blueprint/web/
+blueprint/print/
+docbuild/.lake/

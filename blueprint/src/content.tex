@@ -1,0 +1,296 @@
+\chapter{Preliminaries and Stochastic Time Scales}
+
+This blueprint tracks the complete Lean 4 formalization of Poulsen, Davis, and Gravagne,
+\emph{Mean square stability for systems on stochastically generated discrete time scales},
+\emph{Nonlinear Analysis: Hybrid Systems} \textbf{31} (2019), 41--55, built on top of
+\texttt{timescales-lean/TimeScales} (\texttt{v0.4.0}).
+
+\begin{definition}[Hilger circle]
+\label{def:hilger_disc}
+\lean{StochTimeScale.hilgerDisc, StochTimeScale.mem_hilgerDisc_iff}
+\leanok
+For $\gamma > 0$, the Hilger disc (commonly called the Hilger circle) is
+\[
+  \Hilger_\gamma := \{z \in \C : |1 + \gamma z| < 1\} = \{z \in \C : 2 \operatorname{Re}(z) + \gamma |z|^2 < 0\}.
+\]
+\end{definition}
+
+\begin{definition}[i.i.d.\ discrete stochastic time scale]
+\label{def:stochastic_timescale}
+\lean{StochTimeScale.IsIIDGraininess, StochTimeScale.StochasticTimeScale, StochTimeScale.stochasticTime}
+\leanok
+Let $t_0 \in \R$ and let $\{\mu_i\}_{i=0}^\infty$ be an i.i.d.\ sequence of positive random
+variables on a probability space $(\Omega, \mathcal{F}, P)$. The associated discrete
+stochastic time scale has random grid points $T_n(\omega) = t_0 + \sum_{k=0}^{n-1} \mu_k(\omega)$.
+\end{definition}
+
+\begin{definition}[Almost-sure exponential stability and stability region]
+\label{def:as_stability}
+\lean{StochTimeScale.IsAlmostSurelyExponentiallyStable, StochTimeScale.scalarTransition, StochTimeScale.stochasticStabilityRegion}
+\uses{def:stochastic_timescale}
+\leanok
+For the scalar dynamic equation $x^\Delta = \lambda(\mu(t)) x$ on $\tilde{\T}$, the
+almost-sure exponential stability region in the constant-coefficient case is
+\[
+  \mathcal{S} := \bigl\{\lambda \in \C : \E[\ln |1 + \lambda\mu|] < 0\bigr\}.
+\]
+\end{definition}
+
+\begin{theorem}[Theorem 1 --- Scalar almost-sure exponential stability]
+\label{thm:paper_thm_1}
+\lean{StochTimeScale.theorem_3_1, StochTimeScale.theorem_3_1_of_stochasticTimeScale}
+\uses{def:as_stability}
+\leanok
+Assuming $\mu > 0$ has finite positive mean, $1 + \lambda(\mu)\mu \neq 0$ almost surely, and
+$\ln |1 + \lambda(\mu)\mu| \in L^1(P)$, the zero solution of $x^\Delta = \lambda(\mu) x$ on
+$\tilde{\T}$ is exponentially stable almost surely if and only if
+$\E[\ln |1 + \lambda(\mu)\mu|] < 0$.
+\end{theorem}
+
+\chapter{Lyapunov Approach to Mean-Square Stability}
+
+\begin{definition}[Mean-square and second-moment stability]
+\label{def:ms_sm_stability}
+\lean{StochTimeScale.meanSquareSize, StochTimeScale.IsMeanSquareStable, StochTimeScale.IsMeanSquareAsymptoticallyStable, StochTimeScale.IsGloballyMeanSquareAsymptoticallyStable, StochTimeScale.IsMeanSquareExponentiallyStable, StochTimeScale.IsSecondMomentStable, StochTimeScale.IsSecondMomentAsymptoticallyStable, StochTimeScale.IsSecondMomentGloballyAsymptoticallyStable, StochTimeScale.IsSecondMomentExponentiallyStable}
+\uses{def:stochastic_timescale}
+\leanok
+For a vector evolution $x(t_n)$ on $\R^n$, mean-square stability measures the expected
+squared norm $\E[\|x(t_n)\|^2]$, while second-moment stability measures the operator
+$2$-norm $\|\E[x(t_n)x(t_n)^T]\|_{\mathrm{op}}$.
+\end{definition}
+
+\begin{lemma}[Lemma 1 --- Equivalence of second-moment and mean-square stability]
+\label{lem:paper_lem_1}
+\lean{StochTimeScale.paper_lemma_1_stable, StochTimeScale.paper_lemma_1_asymptoticallyStable, StochTimeScale.paper_lemma_1_globallyAsymptoticallyStable, StochTimeScale.paper_lemma_1_exponentiallyStable}
+\uses{def:ms_sm_stability}
+\leanok
+Second-moment stability and mean-square stability are equivalent across all four stability
+notions (stable, asymptotically stable, globally asymptotically stable, and exponentially stable).
+\end{lemma}
+
+\begin{lemma}[Lemma 2 --- Covariance quadratic-form identity (corrected)]
+\label{lem:paper_lem_2}
+\lean{StochTimeScale.expected_quadForm_eq_trace_cov_transpose, StochTimeScale.lemma_3_2, StochTimeScale.expected_quadForm_self_eq_trace_cov}
+\leanok
+For random vectors $u, v$ and an independent random matrix $X$ with finite moments,
+\[
+  \E[u^T X v] = \tr\bigl(\E[X]\,\Cov(u, v)^T\bigr) + \E[u]^T \E[X] \E[v].
+\]
+When $u = v$ (or $\E[X]$ is symmetric), $\Cov(u, u)^T = \Cov(u, u)$, recovering the printed
+formula $\tr(\E[X]\Cov(u, u)) + \E[u]^T \E[X] \E[u]$.
+\end{lemma}
+
+\begin{corollary}[Corollary 1 --- Conditional expectation factorization]
+\label{cor:paper_cor_1}
+\lean{StochTimeScale.corollary_3_4, StochTimeScale.hasCorollary34ProductFactorization_of_indepFun, StochTimeScale.hasCorollary34ProductFactorization_of_step_indep}
+\uses{lem:paper_lem_2}
+\leanok
+If $X$ and $Y$ are independent random matrices with integrable triple products, then
+$\E[X^T Y X] = \E[X^T \E[Y] X]$.
+\end{corollary}
+
+\begin{definition}[Symmetric matrix space $H(n)$ and stochastic Lyapunov operators]
+\label{def:lyap_ops}
+\lean{StochTimeScale.SymMatrix, StochTimeScale.stochasticLyapunovOperator, StochTimeScale.lyapSymOp, StochTimeScale.adjLyapSymOp, StochTimeScale.meanScaledMatrix, StochTimeScale.steinStepOp, StochTimeScale.centeredNoiseSymOp, StochTimeScale.lyapStepSymOp_eq_steinStepOp_add_centeredNoise}
+\uses{def:stochastic_timescale}
+\leanok
+Let $H(n)$ be the space of real symmetric $n \times n$ matrices equipped with the trace
+norm and Loewner order. Setting $\overline{\mathcal{A}} := \E[\mu A(\mu)]$,
+$\mathcal{L}_{\overline{\mathcal{A}}}(P) := (I + \overline{\mathcal{A}})^T P (I + \overline{\mathcal{A}})$,
+and $\Pi(X) := \E[(\mu A(\mu) - \overline{\mathcal{A}})^T X (\mu A(\mu) - \overline{\mathcal{A}})]$,
+the stochastic Lyapunov operator $S_{A(\mu)} : H(n) \to H(n)$ decomposes in linearly
+perturbed Stein form as
+\[
+  S_{A(\mu)}(P) = (I + \overline{\mathcal{A}})^T P (I + \overline{\mathcal{A}}) - P + \Pi(P).
+\]
+\end{definition}
+
+\begin{theorem}[Abou-Kandil Theorem 6.8.1 --- Linearly perturbed Stein equations]
+\label{thm:abou_kandil}
+\lean{StochTimeScale.abouKandil_perturbed_stein_iff}
+\uses{def:lyap_ops}
+\leanok
+For positive linear operators $L, \Pi : H(n) \to H(n)$ on the Loewner cone, there exists
+$Q > 0$ with $Q - (L + \Pi)(Q) > 0$ if and only if $r(L) < 1$ and $r((I - L)^{-1}\Pi) < 1$.
+\end{theorem}
+
+\begin{theorem}[Theorem 2 --- Mean-square stability classification]
+\label{thm:paper_thm_2}
+\lean{StochTimeScale.paper_theorem_2, StochTimeScale.theorem_3_2_complete}
+\uses{def:hilger_disc, lem:paper_lem_1, cor:paper_cor_1, def:lyap_ops, thm:abou_kandil}
+\leanok
+For $x^\Delta = A(\mu) x$ on an i.i.d.\ stochastic time scale with $\mu A(\mu) \in L^2(P)$,
+the following six conditions are mutually equivalent:
+\begin{enumerate}
+  \item Global mean-square asymptotic stability;
+  \item Mean-square exponential stability;
+  \item $\Spec(S_{A(\mu)}) \subseteq \Hilger_1$;
+  \item $\exists Q > 0$ such that $S_{A(\mu)}(Q) < 0$;
+  \item $\forall M > 0$, $\exists Q > 0$ such that $S_{A(\mu)}(Q) = -M$;
+  \item Every eigenvalue of $I + \overline{\mathcal{A}}$ lies in the open unit disk and
+        $r\bigl((I - \mathcal{L}_{\overline{\mathcal{A}}})^{-1}\Pi\bigr) < 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Corollary 2 --- LTI mean-square stability classification]
+\label{cor:paper_cor_2}
+\lean{StochTimeScale.paper_corollary_2, StochTimeScale.corollary_3_5_complete}
+\uses{thm:paper_thm_2}
+\leanok
+For constant $A \in \R^{n \times n}$ with $\E[\mu] > 0$ and $0 < \E[\mu^2] < \infty$,
+conditions (i)--(v) of Theorem~\ref{thm:paper_thm_2} are equivalent to
+$\Spec(A) \subseteq \Hilger_{\E[\mu^2]/\E[\mu]}$.
+\end{corollary}
+
+\begin{lemma}[Lemma 3 --- Mean-square region lies inside the almost-sure region]
+\label{lem:paper_lem_3}
+\lean{StochTimeScale.hilgerDisc_subset_stochasticStabilityRegion, StochTimeScale.lemma_3_3}
+\uses{def:hilger_disc, def:as_stability}
+\leanok
+For positive $\mu$ with finite first and second moments,
+$\Hilger_{\E[\mu^2]/\E[\mu]} \subseteq \mathcal{S}$ (under a.e.\ nonvanishing
+$1 + z\mu \neq 0$ and integrability of $\ln |1 + z\mu|$).
+\end{lemma}
+
+\begin{lemma}[Lemma 4 --- Osculating circle curvature at the origin]
+\label{lem:paper_lem_4}
+\lean{StochTimeScale.lemma_3_4}
+\uses{def:as_stability}
+\leanok
+For bounded random graininess $0 \le \mu \le M$ a.e.\ with $\E[\mu] > 0$, the implicit
+stability boundary $g(x, y) = \E[\frac{1}{2}\ln((1+\mu x)^2 + (\mu y)^2)]$ has curvature
+$\kappa = \E[\mu^2]/\E[\mu]$ at $(0, 0)$, so $\Hilger_{\E[\mu^2]/\E[\mu]}$ is the
+osculating circle to $\partial\mathcal{S}$ at the origin.
+\end{lemma}
+
+\begin{remark}[Comparison with $\Hilger_{\mu_{\max}}$]
+\label{rem:hilger_mumax}
+\lean{StochTimeScale.hilgerDisc_muMax_subset_meanSquare}
+\uses{def:hilger_disc}
+\leanok
+Whenever $0 \le \mu \le \mu_{\max}$ a.e., we have
+$\Hilger_{\mu_{\max}} \subseteq \Hilger_{\E[\mu^2]/\E[\mu]}$.
+\end{remark}
+
+\chapter{Section 3.1 Worked Examples}
+
+\begin{example}[Example 3.1.1 --- Bounded support $\mathrm{Beta}(1, 1/3)$]
+\label{ex:beta_example}
+\lean{StochTimeScale.isIIDGraininess_infinitePi, StochTimeScale.beta1ThirdMeasure, StochTimeScale.beta1Third_mean, StochTimeScale.beta1Third_second_moment, StochTimeScale.beta1Third_moment_ratio, StochTimeScale.example311_spectrum, StochTimeScale.example311_spectrum_subset_hilgerDisc, StochTimeScale.example311_spectrum_not_subset_hilgerDisc_one, StochTimeScale.example311_meanSquareExponentiallyStable}
+\uses{cor:paper_cor_2, rem:hilger_mumax}
+\leanok
+With density $f_\mu(m) = \frac{1}{3}(1 - m)^{-2/3}$ on $(0, 1)$, we have $\E[\mu] = 3/4$,
+$\E[\mu^2] = 9/14$, $\E[\mu^2]/\E[\mu] = 6/7$, and $\mu_{\max} = 1$. The $3 \times 3$
+matrix $A_1$ has $\Spec(A_1) = \{-11/5, -19/10\} \subseteq \Hilger_{6/7}$ while
+$\Spec(A_1) \not\subseteq \Hilger_1$; Corollary~\ref{cor:paper_cor_2} proves mean-square
+exponential stability on the product i.i.d.\ space.
+\end{example}
+
+\begin{example}[Example 3.1.2 --- Infinite support $\mathrm{Exp}(1/2)$]
+\label{ex:exp_example}
+\lean{StochTimeScale.expHalfMeasure, StochTimeScale.expHalf_mean, StochTimeScale.expHalf_second_moment, StochTimeScale.expHalf_moment_ratio, StochTimeScale.expHalf_unbounded_support, StochTimeScale.iInter_hilgerDisc_eq_empty, StochTimeScale.example312_spectrum, StochTimeScale.example312_spectrum_subset_hilgerDisc, StochTimeScale.example312_meanSquareExponentiallyStable}
+\uses{cor:paper_cor_2}
+\leanok
+With density $f_\mu(m) = \frac{1}{2}e^{-m/2}$ on $(0, \infty)$, $\mu$ has unbounded
+support ($\bigcap_{M>0}\Hilger_M = \emptyset$), $\E[\mu] = 2$, $\E[\mu^2] = 8$, and
+$\E[\mu^2]/\E[\mu] = 4$. The $3 \times 3$ matrix $A_2$ has
+$\Spec(A_2) = \{-0.4, -0.2, -0.1\} \subseteq \Hilger_4$, and Corollary~\ref{cor:paper_cor_2}
+proves mean-square exponential stability.
+\end{example}
+
+\chapter{Fixed-Point Approach to the Lyapunov Equation}
+
+\begin{theorem}[Theorem 3 --- Ran--Reurings fixed-point theorem]
+\label{thm:paper_thm_3}
+\lean{StochTimeScale.theorem_3_4_ran_reurings}
+\leanok
+Let $(L, \le, d)$ be a partially ordered complete metric space where every pair has an
+upper or lower bound, and let $T : L \to L$ be continuous and monotone with contraction
+factor $c \in [0, 1)$ on comparable pairs and $x_0 \le T(x_0)$ (or $T(x_0) \le x_0$).
+Then $T$ has a unique fixed point $\hat{x}$ with $T^n(x) \to \hat{x}$ for all $x \in L$.
+\end{theorem}
+
+\begin{lemma}[Lemmas 5--7 --- Properties of the Stein series]
+\label{lem:paper_lem_5_7}
+\lean{StochTimeScale.trace_tsum_eq_tsum_trace, StochTimeScale.steinSeries_sub, StochTimeScale.continuous_steinSeries, StochTimeScale.steinSeries_loewner_mono}
+\leanok
+For convergent matrix series, trace commutes with $\sum_{k=0}^\infty$; for $r(F) < 1$,
+$S(X) = \sum_{j=0}^\infty (F^T)^j X F^j$ is linear, continuous, and Loewner order-preserving.
+\end{lemma}
+
+\begin{lemma}[Lemma 8 --- Ran--Reurings PSD trace bound]
+\label{lem:paper_lem_8}
+\lean{StochTimeScale.lemma_3_10_psd_trace_mul_le, StochTimeScale.paper_lemma_8}
+\leanok
+For positive semidefinite $A, B \in \R^{n \times n}$,
+$0 \le \tr(AB) \le \|A\|_{\mathrm{op}} \tr(B)$.
+\end{lemma}
+
+\begin{theorem}[Theorem 4 --- Sufficient condition via Ran--Reurings]
+\label{thm:paper_thm_4}
+\lean{StochTimeScale.trace_centeredNoise_eq_trace_sumColumnVariance_mul, StochTimeScale.paper_theorem_4_with_lyapunov_solution, StochTimeScale.paper_theorem_4, StochTimeScale.theorem_3_5}
+\uses{thm:paper_thm_2, thm:paper_thm_3, lem:paper_lem_5_7, lem:paper_lem_8}
+\leanok
+Let $\overline{\mathcal{A}} := \E[\mu A(\mu)]$ and let $[\mu A(\mu)]_k$ be the $k$-th
+column of $\mu A(\mu)$. If $\Spec(\overline{\mathcal{A}}) \subseteq \Hilger_1$ and
+\[
+  \alpha := \left\|\sum_{j=0}^\infty (\overline{\mathcal{A}} + I)^j ((\overline{\mathcal{A}} + I)^T)^j\right\|_{\mathrm{op}}
+            \left\|\sum_{k=1}^n \Var([\mu A(\mu)]_k)\right\|_{\mathrm{op}} < 1,
+\]
+then there exists $Q > 0$ solving $S_{A(\mu)}(Q) = -I$, and the zero solution of
+$x^\Delta = A(\mu) x$ is mean-square exponentially stable.
+\end{theorem}
+
+\chapter{Observer-Based State-Feedback Stabilization}
+
+\begin{proposition}[Sample-and-hold ODE discretization]
+\label{prop:sample_hold_ode}
+\lean{StochTimeScale.expc, StochTimeScale.matExp, StochTimeScale.sampleHoldA, StochTimeScale.sampleHoldB, StochTimeScale.sampleHold_ode_discretization}
+\leanok
+With $\expc(X) := \sum_{k=0}^\infty X^k/(k+1)!$, $\mathcal{A}(\mu) := \expc(\mu A) A$, and
+$\mathcal{B}(\mu) := \expc(\mu A) B$, the continuous-time solution of $\dot{x} = Ax + Bu$
+under zero-order hold satisfies $x^\Delta(t_k) = \mathcal{A}(\mu) x(t_k) + \mathcal{B}(\mu) u$.
+\end{proposition}
+
+\begin{proposition}[Coupled observer dynamics and block upper-triangular average]
+\label{prop:observer_coupled}
+\lean{StochTimeScale.coupledObserverMatrix, StochTimeScale.coupledObserver_oneStep, StochTimeScale.observerMeanMatrix, StochTimeScale.meanScaledMatrix_coupledObserverMatrix_eq, StochTimeScale.spectrum_observerMeanMatrix_eq}
+\uses{prop:sample_hold_ode}
+\leanok
+With error $\varepsilon := x - \hat{x}$, the observer dynamics yield the $2n \times 2n$
+coupled system $(x, \varepsilon)^\Delta = \mathcal{J}(\mu)(x, \varepsilon)$. Choosing
+$\hat{A} := \E[\mu \mathcal{A}(\mu)]$ and $\hat{B} := \E[\mu \mathcal{B}(\mu)]$ gives the
+block upper-triangular mean
+\[
+  J := \E[\mu\mathcal{J}(\mu)] = \begin{pmatrix} \hat{A} + \hat{B} K & -\hat{B} K \\ 0 & \hat{A} - H C \end{pmatrix},
+\]
+whose spectrum splits cleanly as $\Spec(J) = \Spec(\hat{A} + \hat{B} K) \cup \Spec(\hat{A} - H C)$.
+\end{proposition}
+
+\begin{corollary}[Corollary 3 --- Exact observer-feedback stabilization criterion]
+\label{cor:paper_cor_3}
+\lean{StochTimeScale.paper_corollary_3, StochTimeScale.paper_corollary_3_exists, StochTimeScale.sampleHold_corollary_3}
+\uses{thm:paper_thm_2, prop:observer_coupled}
+\leanok
+For fixed gains $(H, K)$ (and hence existentially in $(H, K)$), the coupled state and error
+dynamics on $H(2n)$ are mean-square exponentially stable if and only if
+$\Spec(\hat{A} + \hat{B} K) \subseteq \Hilger_1$, $\Spec(\hat{A} - H C) \subseteq \Hilger_1$,
+and $r\bigl((I - \mathcal{L}_J)^{-1}\Pi\bigr) < 1$ (correcting the printed $H(n) \to H(2n)$
+and $P \to X$ typos).
+\end{corollary}
+
+\begin{corollary}[Corollary 4 --- Sufficient observer-feedback stabilization criterion]
+\label{cor:paper_cor_4}
+\lean{StochTimeScale.paper_corollary_4_with_lyapunov_solution, StochTimeScale.paper_corollary_4, StochTimeScale.paper_corollary_4_exists, StochTimeScale.sampleHold_corollary_4}
+\uses{thm:paper_thm_4, prop:observer_coupled}
+\leanok
+If $\Spec(\hat{A} + \hat{B} K) \subseteq \Hilger_1$, $\Spec(\hat{A} - H C) \subseteq \Hilger_1$,
+and
+\[
+  \left\|\sum_{j=0}^\infty (J + I)^j ((J + I)^T)^j\right\|_{\mathrm{op}}
+  \left\|\sum_{k=1}^{2n} \Var([\mu\mathcal{J}(\mu)]_k)\right\|_{\mathrm{op}} < 1,
+\]
+then the perturbed Stein equation admits a positive-definite solution and the coupled state
+and error dynamics are mean-square exponentially stable (correcting the printed
+$L, \mathcal{L}(\mu) \to J, \mathcal{J}(\mu)$ typo).
+\end{corollary}

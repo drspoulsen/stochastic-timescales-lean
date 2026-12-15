@@ -2,6 +2,10 @@
 
 Lean 4 formalization of *Stability and Control on Stochastic Time Scales* (Ph.D. dissertation, Baylor University, 2015) and the companion paper *Mean square stability for systems on stochastically generated discrete time scales* (Poulsen, Davis & Gravagne, *Nonlinear Analysis: Hybrid Systems* 31 (2019), 41–55), building on [`timescales-lean/TimeScales`](https://github.com/timescales-lean/TimeScales) (`v0.4.0`).
 
+- **Interactive Blueprint:** `https://dylanpoulsen.com/stochastic-timescales-lean/blueprint/`
+- **API Docs:** `https://dylanpoulsen.com/stochastic-timescales-lean/docs/`
+- **Licenses:** Code Apache-2.0 (`LICENSE`); Blueprint exposition CC-BY-4.0 (`blueprint/LICENSE`).
+
 ## Structure
 
 * `StochTimeScale/Chapter2.lean` — §2.2.2 stability notions, the trace identity for second-moment matrices (Lemma 2.2), and the Kushner drift hypotheses (Theorems 2.8–2.9). Proved: mean-square exponential stability implies mean-square stability and asymptotic stability.
