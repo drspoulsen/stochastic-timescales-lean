@@ -1,6 +1,6 @@
 # Stochastic Time Scales in Lean 4
 
-Lean 4 formalization of *Stability and Control on Stochastic Time Scales* (Ph.D. dissertation, Baylor University, 2015) and the companion paper *Mean square stability for systems on stochastically generated discrete time scales* (Poulsen, Davis & Gravagne, *Nonlinear Analysis: Hybrid Systems* 31 (2019), 41–55), building on [`timescales-lean/TimeScales`](https://github.com/timescales-lean/TimeScales) (`v0.4.0`).
+Lean 4 formalization of *Stability and Control on Stochastic Time Scales* (Ph.D. dissertation, Baylor University, 2015) and the companion paper *Mean square stability for systems on stochastically generated discrete time scales* (Poulsen, Davis & Gravagne, *Nonlinear Analysis: Hybrid Systems* 31 (2019), 41–55), building on [`timescales-lean/TimeScales`](https://github.com/timescales-lean/TimeScales) (`v0.5.0`).
 
 - **Interactive Blueprint:** `https://dylanpoulsen.com/stochastic-timescales-lean/blueprint/`
 - **API Docs:** `https://dylanpoulsen.com/stochastic-timescales-lean/docs/`

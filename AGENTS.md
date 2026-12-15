@@ -1,6 +1,6 @@
 # Repository Guide for `stochastic-timescales-lean`
 
-This repository formalizes *Stability and Control on Stochastic Time Scales* (Poulsen, Ph.D. dissertation, Baylor University, 2015) in Lean 4 (`v4.36.0`) on top of `timescales-lean/TimeScales` (`v0.4.0`) and Mathlib.
+This repository formalizes *Stability and Control on Stochastic Time Scales* (Poulsen, Ph.D. dissertation, Baylor University, 2015) in Lean 4 (`v4.36.0`) on top of `timescales-lean/TimeScales` (`v0.5.0`) and Mathlib.
 
 ## Key Files
 - `README.md` — High-level status of Chapters 2, 3, and 5 and known errata corrections.
