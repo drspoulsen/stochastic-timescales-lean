@@ -697,4 +697,302 @@ theorem lemma_3_4
 
 end Lemma34
 
+section FiniteSecondMoment
+
+/-!
+## Refinement of Lemma 3.4: Dropping Boundedness of Graininess
+
+Along the imaginary axis `x = 0`, the denominator `1 + (μ y)² ≥ 1` never vanishes,
+so `g_y(0, 0) = 0` and `g_yy(0, 0) = 𝔼[μ²]` require only finite second moment
+`Integrable (fun ω ↦ μ ω ^ 2) P` (no boundedness of `μ`). Moreover, because
+`g_y(0, 0) = 0`, the second derivatives `g_xx(0, 0)` and `g_xy(0, 0)` drop out of
+Grey's implicit curvature formula.
+
+Consequently:
+1. `lemma_3_4_of_hasDerivAt_x` proves the two-sided curvature formula under only
+   `Integrable (fun ω ↦ μ ω ^ 2) P`, `0 < 𝔼[μ]`, and `HasDerivAt (g · 0) 𝔼[μ] 0`.
+2. `lemma_3_4_right` proves the curvature formula using the right-hand derivative
+   `derivWithin (g · 0) (Set.Ici 0) 0` under only `0 ≤ᵐ[P] μ`,
+   `Integrable (fun ω ↦ μ ω ^ 2) P`, and `0 < 𝔼[μ]`, with no boundedness or
+   density hypothesis whatsoever.
+-/
+
+lemma logNormDenom_zero_x_ge_one (y m : ℝ) : 1 ≤ logNormDenom 0 y m := by
+  unfold logNormDenom
+  nlinarith [sq_nonneg (m * y)]
+
+lemma abs_logNormIntegrand_zero_x_le (y m : ℝ) :
+    |logNormIntegrand 0 y m| ≤ |m| * |y| := by
+  have hD : 1 ≤ logNormDenom 0 y m := logNormDenom_zero_x_ge_one y m
+  have hlog_nonneg : 0 ≤ Real.log (logNormDenom 0 y m) := Real.log_nonneg hD
+  unfold logNormIntegrand
+  rw [abs_of_nonneg (by positivity)]
+  have hsq : logNormDenom 0 y m ≤ (1 + |m| * |y|) ^ 2 := by
+    unfold logNormDenom
+    have hmy : (m * y) ^ 2 = (|m| * |y|) ^ 2 := by
+      rw [mul_pow, mul_pow, sq_abs, sq_abs]
+    nlinarith [abs_nonneg m, abs_nonneg y]
+  have hlog_le : Real.log (logNormDenom 0 y m) ≤ Real.log ((1 + |m| * |y|) ^ 2) :=
+    Real.log_le_log (by linarith) hsq
+  have hlog_pow : Real.log ((1 + |m| * |y|) ^ 2) = 2 * Real.log (1 + |m| * |y|) := by
+    rw [Real.log_pow]
+    ring
+  have hlog_lin : Real.log (1 + |m| * |y|) ≤ |m| * |y| := by
+    have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 + |m| * |y| by positivity)
+    linarith
+  linarith
+
+lemma abs_logNormIntegrandDy_zero_x_le (y m : ℝ) :
+    |logNormIntegrandDy 0 y m| ≤ |m| / 2 := by
+  have hD : 0 < logNormDenom 0 y m := by linarith [logNormDenom_zero_x_ge_one y m]
+  unfold logNormIntegrandDy
+  rw [abs_div, abs_of_pos hD, div_le_iff₀ hD]
+  have hnum : |m ^ 2 * y| = |m| * |m * y| := by
+    rw [abs_mul, abs_mul, sq, abs_mul]
+    ring
+  rw [hnum]
+  have h2 : 2 * |m * y| ≤ logNormDenom 0 y m := by
+    unfold logNormDenom
+    nlinarith [sq_nonneg (|m * y| - 1), sq_abs (m * y)]
+  have hmul : |m| * (2 * |m * y|) ≤ |m| * logNormDenom 0 y m :=
+    mul_le_mul_of_nonneg_left h2 (abs_nonneg m)
+  linarith
+
+lemma abs_logNormIntegrandDyy_zero_x_le (y m : ℝ) :
+    |logNormIntegrandDyy 0 y m| ≤ m ^ 2 := by
+  have hD : 1 ≤ logNormDenom 0 y m := logNormDenom_zero_x_ge_one y m
+  have hD2 : 0 < logNormDenom 0 y m ^ 2 := by positivity
+  unfold logNormIntegrandDyy
+  rw [abs_div, abs_of_pos hD2, div_le_iff₀ hD2, abs_mul, abs_of_nonneg (sq_nonneg m)]
+  have h1 : |(1 + m * 0) ^ 2 - (m * y) ^ 2| ≤ logNormDenom 0 y m := by
+    unfold logNormDenom
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg (m * y)]
+  have h2 : logNormDenom 0 y m ≤ logNormDenom 0 y m ^ 2 := by nlinarith
+  exact mul_le_mul_of_nonneg_left (h1.trans h2) (sq_nonneg m)
+
+variable {Ω : Type*} [MeasurableSpace Ω]
+
+/-- Differentiating `v ↦ g(0, v)` at any `y ∈ ℝ` requires only `Integrable μ P`. -/
+theorem hasDerivAt_implicitStabilityFn_y_at_zero_x
+    (P : Measure Ω) {μ : Ω → ℝ}
+    (hμ_int : Integrable μ P) (y : ℝ) :
+    HasDerivAt (fun v ↦ implicitStabilityFn P μ 0 v)
+      (∫ ω, logNormIntegrandDy 0 y (μ ω) ∂P) y := by
+  have hμ_meas : AEMeasurable μ P := hμ_int.aestronglyMeasurable.aemeasurable
+  have hbound : Integrable (fun ω ↦ |μ ω| / 2) P := hμ_int.norm.div_const 2
+  have hF_int : Integrable (fun ω ↦ logNormIntegrand 0 y (μ ω)) P := by
+    refine Integrable.mono' (hμ_int.norm.mul_const |y|)
+      ((measurable_logNormIntegrand 0 y).comp_aemeasurable hμ_meas).aestronglyMeasurable ?_
+    exact Eventually.of_forall fun ω ↦ by
+      rw [Real.norm_eq_abs]
+      exact abs_logNormIntegrand_zero_x_le y (μ ω)
+  have h := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun v ω ↦ logNormIntegrand 0 v (μ ω))
+    (F' := fun v ω ↦ logNormIntegrandDy 0 v (μ ω))
+    (bound := fun ω ↦ |μ ω| / 2)
+    (Filter.univ_mem : Set.univ ∈ 𝓝 y)
+    (Eventually.of_forall fun v ↦
+      ((measurable_logNormIntegrand 0 v).comp_aemeasurable hμ_meas).aestronglyMeasurable)
+    hF_int
+    ((measurable_logNormIntegrandDy 0 y).comp_aemeasurable hμ_meas).aestronglyMeasurable
+    (Eventually.of_forall fun ω v _ ↦ by
+      rw [Real.norm_eq_abs]
+      exact abs_logNormIntegrandDy_zero_x_le v (μ ω))
+    hbound
+    (Eventually.of_forall fun ω v _ ↦
+      hasDerivAt_logNormIntegrand_y (by linarith [logNormDenom_zero_x_ge_one v (μ ω)]))
+  exact h.2
+
+/-- `g_y(0, 0) = 0` under only `Integrable μ P` (no boundedness of `μ`). -/
+theorem hasDerivAt_implicitStabilityFn_y_zero_of_integrable
+    (P : Measure Ω) {μ : Ω → ℝ}
+    (hμ_int : Integrable μ P) :
+    HasDerivAt (fun v ↦ implicitStabilityFn P μ 0 v) 0 0 := by
+  have h := hasDerivAt_implicitStabilityFn_y_at_zero_x P hμ_int 0
+  simpa [logNormIntegrandDy] using h
+
+/-- `g_yy(0, 0) = 𝔼[μ²]` under only finite second moment `Integrable (μ²) P`. -/
+theorem hasDerivAt_implicitStabilityFn_yy_zero_of_sq_integrable
+    (P : Measure Ω) [IsProbabilityMeasure P] {μ : Ω → ℝ}
+    (hμ_meas : AEMeasurable μ P)
+    (hμ2_int : Integrable (fun ω ↦ μ ω ^ 2) P) :
+    HasDerivAt (fun y ↦ deriv (fun v ↦ implicitStabilityFn P μ 0 v) y)
+      (∫ ω, μ ω ^ 2 ∂P) 0 := by
+  have hμ_int : Integrable μ P := by
+    refine Integrable.mono' (hμ2_int.add (integrable_const (1 : ℝ)))
+      hμ_meas.aestronglyMeasurable ?_
+    exact Eventually.of_forall fun ω ↦ by
+      rw [Real.norm_eq_abs, Pi.add_apply]
+      nlinarith [sq_nonneg (|μ ω| - 1), sq_abs (μ ω)]
+  have hF_int : Integrable (fun ω ↦ logNormIntegrandDy 0 0 (μ ω)) P := by
+    simp [logNormIntegrandDy]
+  have h := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun v ω ↦ logNormIntegrandDy 0 v (μ ω))
+    (F' := fun v ω ↦ logNormIntegrandDyy 0 v (μ ω))
+    (bound := fun ω ↦ μ ω ^ 2)
+    (Filter.univ_mem : Set.univ ∈ 𝓝 (0 : ℝ))
+    (Eventually.of_forall fun v ↦
+      ((measurable_logNormIntegrandDy 0 v).comp_aemeasurable hμ_meas).aestronglyMeasurable)
+    hF_int
+    ((measurable_logNormIntegrandDyy 0 0).comp_aemeasurable hμ_meas).aestronglyMeasurable
+    (Eventually.of_forall fun ω v _ ↦ by
+      rw [Real.norm_eq_abs]
+      exact abs_logNormIntegrandDyy_zero_x_le v (μ ω))
+    hμ2_int
+    (Eventually.of_forall fun ω v _ ↦
+      hasDerivAt_logNormIntegrandDy_y (by linarith [logNormDenom_zero_x_ge_one v (μ ω)]))
+  have hval : (∫ ω, logNormIntegrandDyy 0 0 (μ ω) ∂P) = ∫ ω, μ ω ^ 2 ∂P := by
+    refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
+    simp [logNormIntegrandDyy, logNormDenom]
+  have heq :
+      (fun y ↦ deriv (fun v ↦ implicitStabilityFn P μ 0 v) y) =
+        fun y ↦ ∫ ω, logNormIntegrandDy 0 y (μ ω) ∂P := by
+    funext y
+    exact (hasDerivAt_implicitStabilityFn_y_at_zero_x P hμ_int y).deriv
+  rw [heq]
+  simpa [hval] using h.2
+
+/-- Right-hand derivative `g_x⁺(0, 0) = 𝔼[μ]` under only `0 ≤ᵐ[P] μ` and
+`Integrable μ P` (no boundedness and no density required). -/
+theorem hasDerivWithinAt_implicitStabilityFn_x_zero_Ici
+    (P : Measure Ω) {μ : Ω → ℝ}
+    (hμ_nonneg : ∀ᵐ ω ∂P, 0 ≤ μ ω)
+    (hμ_int : Integrable μ P) :
+    HasDerivWithinAt (fun u ↦ implicitStabilityFn P μ u 0)
+      (∫ ω, μ ω ∂P) (Set.Ici 0) 0 := by
+  have hμ_meas : AEMeasurable μ P := hμ_int.aestronglyMeasurable.aemeasurable
+  rw [hasDerivWithinAt_iff_tendsto_slope]
+  have hslope_eq :
+      ∀ᶠ u in 𝓝[Set.Ici (0 : ℝ) \ {0}] 0,
+        slope (fun t ↦ implicitStabilityFn P μ t 0) 0 u =
+          ∫ ω, u⁻¹ * logNormIntegrand u 0 (μ ω) ∂P := by
+    filter_upwards [self_mem_nhdsWithin] with u hu
+    rw [slope_def_field, implicitStabilityFn_zero, sub_zero, sub_zero, div_eq_inv_mul]
+    unfold implicitStabilityFn
+    rw [← integral_const_mul]
+  refine Tendsto.congr' (hslope_eq.mono fun _ h ↦ h.symm) ?_
+  refine tendsto_integral_filter_of_dominated_convergence (fun ω ↦ μ ω) ?_ ?_ hμ_int ?_
+  · refine Eventually.of_forall fun u ↦ ?_
+    exact (((measurable_logNormIntegrand u 0).comp_aemeasurable hμ_meas).const_mul u⁻¹).aestronglyMeasurable
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    have hu_pos : 0 < u := lt_of_le_of_ne hu.1 (Ne.symm hu.2)
+    filter_upwards [hμ_nonneg] with ω hω
+    rw [Real.norm_eq_abs]
+    have h1 : 1 ≤ 1 + μ ω * u := by nlinarith
+    have hlog_eq : logNormIntegrand u 0 (μ ω) = Real.log (1 + μ ω * u) := by
+      unfold logNormIntegrand logNormDenom
+      rw [mul_zero, zero_pow two_ne_zero, add_zero, Real.log_pow]
+      ring
+    rw [hlog_eq]
+    have hnn : 0 ≤ u⁻¹ * Real.log (1 + μ ω * u) :=
+      mul_nonneg (inv_nonneg.mpr hu_pos.le) (Real.log_nonneg h1)
+    rw [abs_of_nonneg hnn]
+    have hlog_le : Real.log (1 + μ ω * u) ≤ μ ω * u := by
+      have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 + μ ω * u by linarith)
+      linarith
+    calc
+      u⁻¹ * Real.log (1 + μ ω * u) ≤ u⁻¹ * (μ ω * u) :=
+        mul_le_mul_of_nonneg_left hlog_le (inv_nonneg.mpr hu_pos.le)
+      _ = μ ω := by field_simp [hu_pos.ne']
+  · filter_upwards [hμ_nonneg] with ω _
+    have hd : HasDerivAt (fun t ↦ logNormIntegrand t 0 (μ ω)) (μ ω) 0 := by
+      have h := hasDerivAt_logNormIntegrand_x (x := 0) (y := 0) (m := μ ω)
+        (by simp [logNormDenom])
+      simpa [logNormIntegrandDx, logNormDenom] using h
+    have htend := (hasDerivAt_iff_tendsto_slope.mp hd).mono_left
+      (nhdsWithin_mono 0 (show Set.Ici (0 : ℝ) \ {0} ⊆ {0}ᶜ from fun _ h ↦ h.2))
+    refine htend.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with u _
+    rw [slope_def_field, div_eq_inv_mul, sub_zero]
+    simp [logNormIntegrand, logNormDenom]
+
+/-- **Refined Lemma 3.4 (two-sided)**: drops boundedness of `μ` completely,
+requiring only finite second moment `𝔼[μ²] < ∞`, positive mean `𝔼[μ] > 0`, and
+differentiability of `u ↦ g(u, 0)` at `0` with derivative `𝔼[μ]`. -/
+theorem lemma_3_4_of_hasDerivAt_x
+    (P : Measure Ω) [IsProbabilityMeasure P] {μ : Ω → ℝ}
+    (hμ_meas : AEMeasurable μ P)
+    (hμ2_int : Integrable (fun ω ↦ μ ω ^ 2) P)
+    (hmean_pos : 0 < ∫ ω, μ ω ∂P)
+    (hgx : HasDerivAt (fun u ↦ implicitStabilityFn P μ u 0) (∫ ω, μ ω ∂P) 0) :
+    implicitCurvature
+      (deriv (fun u ↦ implicitStabilityFn P μ u 0) 0)
+      (deriv (fun v ↦ implicitStabilityFn P μ 0 v) 0)
+      (deriv (fun x ↦ deriv (fun u ↦ implicitStabilityFn P μ u 0) x) 0)
+      (deriv (fun y ↦ deriv (fun u ↦ implicitStabilityFn P μ u y) 0) 0)
+      (deriv (fun y ↦ deriv (fun v ↦ implicitStabilityFn P μ 0 v) y) 0) =
+      (∫ ω, μ ω ^ 2 ∂P) / (∫ ω, μ ω ∂P) := by
+  have hμ_int : Integrable μ P := by
+    refine Integrable.mono' (hμ2_int.add (integrable_const (1 : ℝ)))
+      hμ_meas.aestronglyMeasurable ?_
+    exact Eventually.of_forall fun ω ↦ by
+      rw [Real.norm_eq_abs, Pi.add_apply]
+      nlinarith [sq_nonneg (|μ ω| - 1), sq_abs (μ ω)]
+  have hgx' := hgx.deriv
+  have hgy := (hasDerivAt_implicitStabilityFn_y_zero_of_integrable P hμ_int).deriv
+  have hgyy := (hasDerivAt_implicitStabilityFn_yy_zero_of_sq_integrable P hμ_meas hμ2_int).deriv
+  rw [hgx', hgy, hgyy]
+  unfold implicitCurvature
+  set a : ℝ := ∫ ω, μ ω ∂P
+  set b : ℝ := ∫ ω, μ ω ^ 2 ∂P
+  have hpow : (a ^ 2 + (0 : ℝ) ^ 2) ^ (3 / 2 : ℝ) = a ^ 3 := by
+    have hsq : a ^ 2 + (0 : ℝ) ^ 2 = a ^ (2 : ℕ) := by ring
+    rw [hsq, ← Real.rpow_natCast a 2, ← Real.rpow_mul hmean_pos.le]
+    have hexp : ((2 : ℕ) : ℝ) * (3 / 2 : ℝ) = ((3 : ℕ) : ℝ) := by norm_num
+    rw [hexp, Real.rpow_natCast]
+  rw [hpow]
+  have hnum :
+      deriv (fun x ↦ deriv (fun u ↦ implicitStabilityFn P μ u 0) x) 0 * (0 : ℝ) ^ 2 -
+        2 * deriv (fun y ↦ deriv (fun u ↦ implicitStabilityFn P μ u y) 0) 0 * a * 0 +
+        b * a ^ 2 = b * a ^ 2 := by ring
+  rw [hnum]
+  field_simp [hmean_pos.ne']
+
+/-- **Refined Lemma 3.4 (right-hand derivative, weakest moment condition)**:
+holds for **every** nonnegative random graininess `μ` with finite second moment
+`𝔼[μ²] < ∞` and `𝔼[μ] > 0` (including unbounded discrete or continuous
+distributions), using the right-hand derivative `g_x⁺(0, 0)` along `u ≥ 0`. -/
+theorem lemma_3_4_right
+    (P : Measure Ω) [IsProbabilityMeasure P] {μ : Ω → ℝ}
+    (hμ_meas : AEMeasurable μ P)
+    (hμ_nonneg : ∀ᵐ ω ∂P, 0 ≤ μ ω)
+    (hμ2_int : Integrable (fun ω ↦ μ ω ^ 2) P)
+    (hmean_pos : 0 < ∫ ω, μ ω ∂P) :
+    implicitCurvature
+      (derivWithin (fun u ↦ implicitStabilityFn P μ u 0) (Set.Ici 0) 0)
+      (deriv (fun v ↦ implicitStabilityFn P μ 0 v) 0)
+      (deriv (fun x ↦ deriv (fun u ↦ implicitStabilityFn P μ u 0) x) 0)
+      (deriv (fun y ↦ deriv (fun u ↦ implicitStabilityFn P μ u y) 0) 0)
+      (deriv (fun y ↦ deriv (fun v ↦ implicitStabilityFn P μ 0 v) y) 0) =
+      (∫ ω, μ ω ^ 2 ∂P) / (∫ ω, μ ω ∂P) := by
+  have hμ_int : Integrable μ P := by
+    refine Integrable.mono' (hμ2_int.add (integrable_const (1 : ℝ)))
+      hμ_meas.aestronglyMeasurable ?_
+    exact Eventually.of_forall fun ω ↦ by
+      rw [Real.norm_eq_abs, Pi.add_apply]
+      nlinarith [sq_nonneg (|μ ω| - 1), sq_abs (μ ω)]
+  have hgx := (hasDerivWithinAt_implicitStabilityFn_x_zero_Ici P hμ_nonneg hμ_int).derivWithin
+    (uniqueDiffWithinAt_Ici (0 : ℝ))
+  have hgy := (hasDerivAt_implicitStabilityFn_y_zero_of_integrable P hμ_int).deriv
+  have hgyy := (hasDerivAt_implicitStabilityFn_yy_zero_of_sq_integrable P hμ_meas hμ2_int).deriv
+  rw [hgx, hgy, hgyy]
+  unfold implicitCurvature
+  set a : ℝ := ∫ ω, μ ω ∂P
+  set b : ℝ := ∫ ω, μ ω ^ 2 ∂P
+  have hpow : (a ^ 2 + (0 : ℝ) ^ 2) ^ (3 / 2 : ℝ) = a ^ 3 := by
+    have hsq : a ^ 2 + (0 : ℝ) ^ 2 = a ^ (2 : ℕ) := by ring
+    rw [hsq, ← Real.rpow_natCast a 2, ← Real.rpow_mul hmean_pos.le]
+    have hexp : ((2 : ℕ) : ℝ) * (3 / 2 : ℝ) = ((3 : ℕ) : ℝ) := by norm_num
+    rw [hexp, Real.rpow_natCast]
+  rw [hpow]
+  have hnum :
+      deriv (fun x ↦ deriv (fun u ↦ implicitStabilityFn P μ u 0) x) 0 * (0 : ℝ) ^ 2 -
+        2 * deriv (fun y ↦ deriv (fun u ↦ implicitStabilityFn P μ u y) 0) 0 * a * 0 +
+        b * a ^ 2 = b * a ^ 2 := by ring
+  rw [hnum]
+  field_simp [hmean_pos.ne']
+
+end FiniteSecondMoment
+
 end StochTimeScale

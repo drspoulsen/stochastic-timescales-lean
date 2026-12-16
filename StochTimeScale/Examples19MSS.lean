@@ -1,4 +1,5 @@
 import StochTimeScale.ObserverControl
+import StochTimeScale.Curvature
 import Mathlib.Probability.ProductMeasure
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -704,6 +705,32 @@ theorem example312_meanSquareExponentiallyStable :
   have hratio : (8 : ℝ) / (2 : ℝ) = 4 := by norm_num
   rw [hratio]
   exact example312_spectrum_subset_hilgerDisc
+
+/-- Even though `Exp(1/2)` has unbounded support (`expHalf_unbounded_support`),
+the refined Lemma 3.4 (`lemma_3_4_right`) applies directly and yields curvature
+`κ = 𝔼[μ²] / 𝔼[μ] = 4` at the origin. -/
+theorem expHalf_curvature_right :
+    implicitCurvature
+      (derivWithin (fun u ↦ implicitStabilityFn expHalfMeasure id u 0) (Set.Ici 0) 0)
+      (deriv (fun v ↦ implicitStabilityFn expHalfMeasure id 0 v) 0)
+      (deriv (fun x ↦ deriv (fun u ↦ implicitStabilityFn expHalfMeasure id u 0) x) 0)
+      (deriv (fun y ↦ deriv (fun u ↦ implicitStabilityFn expHalfMeasure id u y) 0) 0)
+      (deriv (fun y ↦ deriv (fun v ↦ implicitStabilityFn expHalfMeasure id 0 v) y) 0) = 4 := by
+  have hnonneg : ∀ᵐ m ∂expHalfMeasure, 0 ≤ (id m : ℝ) := by
+    have hm : MeasurableSet {m : ℝ | ¬(0 ≤ (id m : ℝ))} :=
+      (measurableSet_le measurable_const measurable_id).compl
+    rw [ae_iff, expHalfMeasure, withDensity_apply _ hm]
+    have hzero : ∀ x ∈ {m : ℝ | ¬(0 ≤ (id m : ℝ))}, ENNReal.ofReal (expHalfPdf x) = 0 := by
+      intro x hx
+      have hx' : x ∉ Set.Ioi (0 : ℝ) := fun h ↦ hx h.le
+      simp [expHalfPdf, Set.indicator_of_notMem hx']
+    rw [setLIntegral_congr_fun hm hzero]
+    simp
+  have hmean_pos : 0 < ∫ m, (id m : ℝ) ∂expHalfMeasure := by
+    simpa [id] using (show (0 : ℝ) < 2 by norm_num).trans_eq expHalf_mean.symm
+  have h := lemma_3_4_right expHalfMeasure aemeasurable_id hnonneg
+    expHalf_second_moment.1 hmean_pos
+  simpa [id, expHalf_moment_ratio] using h
 
 end Example312
 

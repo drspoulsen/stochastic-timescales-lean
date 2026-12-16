@@ -154,13 +154,17 @@ $1 + z\mu \neq 0$ and integrability of $\ln |1 + z\mu|$).
 
 \begin{lemma}[Lemma 4 --- Osculating circle curvature at the origin]
 \label{lem:paper_lem_4}
-\lean{StochTimeScale.lemma_3_4}
+\lean{StochTimeScale.lemma_3_4, StochTimeScale.lemma_3_4_of_hasDerivAt_x, StochTimeScale.lemma_3_4_right}
 \uses{def:as_stability}
 \leanok
-For bounded random graininess $0 \le \mu \le M$ a.e.\ with $\E[\mu] > 0$, the implicit
-stability boundary $g(x, y) = \E[\frac{1}{2}\ln((1+\mu x)^2 + (\mu y)^2)]$ has curvature
-$\kappa = \E[\mu^2]/\E[\mu]$ at $(0, 0)$, so $\Hilger_{\E[\mu^2]/\E[\mu]}$ is the
-osculating circle to $\partial\mathcal{S}$ at the origin.
+For random graininess $\mu \ge 0$ a.e.\ with finite second moment $\E[\mu^2] < \infty$
+and $\E[\mu] > 0$, the implicit stability boundary
+$g(x, y) = \E[\frac{1}{2}\ln((1+\mu x)^2 + (\mu y)^2)]$ has curvature
+$\kappa = \E[\mu^2]/\E[\mu]$ at $(0, 0)$ (using the right-hand derivative
+$g_x^+(0, 0)$ in general, and the two-sided derivative $g_x(0, 0)$ whenever
+$u \mapsto g(u, 0)$ is differentiable at $0$, in particular for bounded
+$0 \le \mu \le M$ a.e.), so $\Hilger_{\E[\mu^2]/\E[\mu]}$ is the osculating circle
+to $\partial\mathcal{S}$ at the origin.
 \end{lemma}
 
 \begin{remark}[Comparison with $\Hilger_{\mu_{\max}}$]
@@ -188,14 +192,15 @@ exponential stability on the product i.i.d.\ space.
 
 \begin{example}[Example 3.1.2 --- Infinite support $\mathrm{Exp}(1/2)$]
 \label{ex:exp_example}
-\lean{StochTimeScale.expHalfMeasure, StochTimeScale.expHalf_mean, StochTimeScale.expHalf_second_moment, StochTimeScale.expHalf_moment_ratio, StochTimeScale.expHalf_unbounded_support, StochTimeScale.iInter_hilgerDisc_eq_empty, StochTimeScale.example312_spectrum, StochTimeScale.example312_spectrum_subset_hilgerDisc, StochTimeScale.example312_meanSquareExponentiallyStable}
-\uses{cor:paper_cor_2}
+\lean{StochTimeScale.expHalfMeasure, StochTimeScale.expHalf_mean, StochTimeScale.expHalf_second_moment, StochTimeScale.expHalf_moment_ratio, StochTimeScale.expHalf_unbounded_support, StochTimeScale.iInter_hilgerDisc_eq_empty, StochTimeScale.example312_spectrum, StochTimeScale.example312_spectrum_subset_hilgerDisc, StochTimeScale.example312_meanSquareExponentiallyStable, StochTimeScale.expHalf_curvature_right}
+\uses{cor:paper_cor_2, lem:paper_lem_4}
 \leanok
 With density $f_\mu(m) = \frac{1}{2}e^{-m/2}$ on $(0, \infty)$, $\mu$ has unbounded
 support ($\bigcap_{M>0}\Hilger_M = \emptyset$), $\E[\mu] = 2$, $\E[\mu^2] = 8$, and
 $\E[\mu^2]/\E[\mu] = 4$. The $3 \times 3$ matrix $A_2$ has
-$\Spec(A_2) = \{-0.4, -0.2, -0.1\} \subseteq \Hilger_4$, and Corollary~\ref{cor:paper_cor_2}
-proves mean-square exponential stability.
+$\Spec(A_2) = \{-0.4, -0.2, -0.1\} \subseteq \Hilger_4$, Corollary~\ref{cor:paper_cor_2}
+proves mean-square exponential stability, and the refined Lemma~\ref{lem:paper_lem_4}
+(\texttt{lemma\_3\_4\_right}) directly yields curvature $\kappa = 4$ at the origin.
 \end{example}
 
 \chapter{Fixed-Point Approach to the Lyapunov Equation}

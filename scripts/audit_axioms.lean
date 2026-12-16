@@ -32,6 +32,9 @@ import StochTimeScale
 -- Section 3: Geometry of the osculating Hilger disc (Lemmas 3–4, Hilger remark)
 #print axioms StochTimeScale.lemma_3_3
 #print axioms StochTimeScale.lemma_3_4
+#print axioms StochTimeScale.lemma_3_4_of_hasDerivAt_x
+#print axioms StochTimeScale.lemma_3_4_right
+#print axioms StochTimeScale.expHalf_curvature_right
 #print axioms StochTimeScale.hilgerDisc_muMax_subset_meanSquare
 
 -- Section 3.1: Worked examples (Beta(1, 1/3) and Exp(1/2))
