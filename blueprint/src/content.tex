@@ -320,7 +320,7 @@ with backward iteration $V_0(N) = \mathcal{R}^N(Q^f)$.
 
 \begin{theorem}[Finite-horizon Bellman optimality and closed-loop identity]
 \label{thm:ifac_bellman}
-\lean{StochTimeScale.riccatiRMat_posDef, StochTimeScale.riccati_bellman_completion_of_squares, StochTimeScale.riccatiOp_le_oneStepBellmanCost, StochTimeScale.riccatiOp_mono, StochTimeScale.riccatiOp_eq_closedLoop}
+\lean{StochTimeScale.riccatiRMat_posDef, StochTimeScale.riccati_bellman_completion_of_squares, StochTimeScale.riccatiOp_le_oneStepBellmanCost, StochTimeScale.riccatiOp_mono, StochTimeScale.riccatiOp_eq_closedLoop, StochTimeScale.IsCausalPolicy, StochTimeScale.causal_oneStep_bellman_eq, StochTimeScale.finiteHorizonCost_eq_stsdreSeq_add_excess, StochTimeScale.stsdreSeq_le_finiteHorizonCost, StochTimeScale.isCausalPolicy_timeVaryingFeedback, StochTimeScale.finiteHorizon_bellman_optimal}
 \uses{def:stsdre_riccati}
 \leanok
 Whenever $\E[\mu] > 0$, $R > 0$, and $V \ge 0$, $S(V) > 0$ is invertible, the
@@ -328,30 +328,43 @@ one-step Bellman cost satisfies the exact completion-of-squares identity
 $c(x, u) + \E[x_+^T V x_+] = x^T \mathcal{R}(V) x + (u - K(V) x)^T S(V) (u - K(V) x)$,
 $\mathcal{R}$ is Loewner-monotone, and eq.~(6) holds:
 $\mathcal{R}(V) = \E[(I + \mu \mathcal{A}(\mu) + \mu \mathcal{B}(\mu) K(V))^T V (I + \mu \mathcal{A}(\mu) + \mu \mathcal{B}(\mu) K(V))] + \E[\mu](Q + K(V)^T R K(V))$.
+Over all admissible causal control policies $u$ (\texttt{IsCausalPolicy}),
+the $N$-step expected cost satisfies $\E[J_N(x_0, u)] \ge x_0^T V_0(N) x_0$, with
+equality achieved by the time-varying feedback law
+$u_j^* = K(V_{j+1}) x_j$.
 \end{theorem}
 
 \begin{theorem}[IFAC 2017 Theorem 3 --- Infinite-horizon optimal regulator]
 \label{thm:ifac_thm_3}
-\lean{StochTimeScale.tendsto_of_loewner_mono_bdd, StochTimeScale.continuousAt_riccatiOp, StochTimeScale.stsdreSeq_zero_posSemidef_and_mono, StochTimeScale.theorem_3_ifac_riccati, StochTimeScale.finiteHorizonFeedbackCost_eq_sub_terminal, StochTimeScale.theorem_3_part4_optimal_cost}
+\lean{StochTimeScale.IsStaticFeedbackStabilizable, StochTimeScale.tendsto_of_loewner_mono_bdd, StochTimeScale.continuousAt_riccatiOp, StochTimeScale.stsdreSeq_zero_posSemidef_and_mono, StochTimeScale.stsdreSeq_zero_le_finiteHorizonFeedbackCost, StochTimeScale.stsdreSeq_zero_bdd_of_stabilizable, StochTimeScale.theorem_3_ifac_riccati, StochTimeScale.meanSquareExponentiallyStable_closedLoop_of_riccati, StochTimeScale.finiteHorizonFeedbackCost_eq_sub_terminal, StochTimeScale.theorem_3_part4_optimal_cost, StochTimeScale.theorem_3_ifac_complete, StochTimeScale.theorem_3_ifac_causal_optimal}
 \uses{thm:ifac_bellman, thm:paper_thm_2}
 \leanok
-Under $\E[\mu] > 0$, $Q > 0$, $R > 0$, finite second moments, and a uniform
-quadratic-form upper bound on $V_0(N) = \mathcal{R}^N(0)$:
-(1) $V_0(N) \to V > 0$ exists;
+Under static linear state-feedback stabilizability (Definition~2,
+\texttt{IsStaticFeedbackStabilizable}), $\E[\mu] > 0$, $Q > 0$, $R > 0$, and
+finite second moments:
+(1) $V_0(N) = \mathcal{R}^N(0) \to V > 0$ exists;
 (2) $V = \mathcal{R}(V)$ solves ($\mu$-STSARE);
 (3) with $K = K(V)$ (with the corrected leading minus sign), the closed-loop
-system satisfies $\E[C(\mu)^T V C(\mu)] - V = -\E[\mu](Q + K^T R K) < 0$,
-yielding mean-square exponential stability; and
-(4) the infinite-horizon expected cost of $u^*(t_j) = K x(t_j)$ equals $x_0^T V x_0$.
+system $x^\Delta = (\mathcal{A}(\mu) + \mathcal{B}(\mu) K) x$ is mean-square
+exponentially stable (directly via Theorem~\ref{thm:paper_thm_2}); and
+(4) the stationary causal feedback law $u^*(t_j) = K x(t_j)$ achieves the exact
+minimum infinite-horizon expected cost $x_0^T V x_0$ over all admissible causal
+control policies.
 \end{theorem}
 
-\begin{proposition}[Linearly perturbed Riccati form and Section 5 example]
+\begin{proposition}[Linearly perturbed Riccati form and Section 5 $\mathrm{Exp}(5)$ example]
 \label{prop:ifac_perturbed_and_ex}
-\lean{StochTimeScale.riccatiOp_eq_linearlyPerturbed, StochTimeScale.ifac2017Q_posDef, StochTimeScale.ifac2017R_posDef}
-\uses{def:stsdre_riccati}
+\lean{StochTimeScale.riccatiOp_eq_linearlyPerturbed, StochTimeScale.ifac2017Q_posDef, StochTimeScale.ifac2017R_posDef, StochTimeScale.expFiveMeasure, StochTimeScale.expFive_exp_integral, StochTimeScale.expFive_mean, StochTimeScale.isIIDGraininess_expFivePi, StochTimeScale.ifac2017_riccatiMomentsIntegrable, StochTimeScale.ifac2017_section5_stabilizable, StochTimeScale.ifac2017_section5_optimal_regulator}
+\uses{thm:ifac_thm_3}
 \leanok
 $\mathcal{R}(V)$ equals the linearly perturbed Riccati form in terms of
 $\bar{A} = \E[\mu \mathcal{A}(\mu)]$, $\bar{B} = \E[\mu \mathcal{B}(\mu)]$, and
-$\Pi_1, \Pi_{12}, \Pi_2$ (with corrected $\E[\mu]$ weights and minus sign), and
-the Section~5 weight matrices $Q, R$ are positive definite.
+$\Pi_1, \Pi_{12}, \Pi_2$ (with corrected $\E[\mu]$ weights and minus sign).
+For the concrete Section~5 system with $\mu \sim \mathrm{Exp}(5)$
+($\E[\mu] = 1/5$), $Q > 0$, and $R > 0$, closed-form sample-and-hold
+discretization yields \texttt{RiccatiMomentsIntegrable}, a rational gain
+$K_0$ and Lyapunov certificate $P_0 = \operatorname{diag}(1, 4)$ prove
+\texttt{IsStaticFeedbackStabilizable}, and Theorem~\ref{thm:ifac_thm_3}
+establishes a positive-definite $\mu$-STSARE solution and optimal stabilizing
+causal controller.
 \end{proposition}
