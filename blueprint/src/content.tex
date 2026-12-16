@@ -299,3 +299,59 @@ then the perturbed Stein equation admits a positive-definite solution and the co
 and error dynamics are mean-square exponentially stable (correcting the printed
 $L, \mathcal{L}(\mu) \to J, \mathcal{J}(\mu)$ typo).
 \end{corollary}
+
+\chapter{Optimal Control on Stochastic Time Scales (IFAC 2017)}
+
+This chapter formalizes Poulsen, Davis, and Gravagne (2017),
+\emph{Optimal Control on Stochastic Time Scales} (20th IFAC World Congress,
+Toulouse, pp.\ 15426--15431; Chapter~4 of Poulsen 2015).
+
+\begin{definition}[$\mu$-STSDRE operator and optimal feedback gain]
+\label{def:stsdre_riccati}
+\lean{StochTimeScale.riccatiRMat, StochTimeScale.riccatiCrossMat, StochTimeScale.riccatiGain, StochTimeScale.riccatiOp, StochTimeScale.stsdreSeq}
+\leanok
+For $V \ge 0$, define the control Hessian
+$S(V) = \E[\mu] R + \E[(\mu \mathcal{B}(\mu))^T V (\mu \mathcal{B}(\mu))]$,
+cross matrix $C(V) = \E[(I + \mu \mathcal{A}(\mu))^T V (\mu \mathcal{B}(\mu))]$,
+optimal gain $K(V) = -S(V)^{-1} C(V)^T$, and Riccati operator
+$\mathcal{R}(V) = \E[\mu] Q + \E[(I + \mu \mathcal{A}(\mu))^T V (I + \mu \mathcal{A}(\mu))] - C(V) S(V)^{-1} C(V)^T$,
+with backward iteration $V_0(N) = \mathcal{R}^N(Q^f)$.
+\end{definition}
+
+\begin{theorem}[Finite-horizon Bellman optimality and closed-loop identity]
+\label{thm:ifac_bellman}
+\lean{StochTimeScale.riccatiRMat_posDef, StochTimeScale.riccati_bellman_completion_of_squares, StochTimeScale.riccatiOp_le_oneStepBellmanCost, StochTimeScale.riccatiOp_mono, StochTimeScale.riccatiOp_eq_closedLoop}
+\uses{def:stsdre_riccati}
+\leanok
+Whenever $\E[\mu] > 0$, $R > 0$, and $V \ge 0$, $S(V) > 0$ is invertible, the
+one-step Bellman cost satisfies the exact completion-of-squares identity
+$c(x, u) + \E[x_+^T V x_+] = x^T \mathcal{R}(V) x + (u - K(V) x)^T S(V) (u - K(V) x)$,
+$\mathcal{R}$ is Loewner-monotone, and eq.~(6) holds:
+$\mathcal{R}(V) = \E[(I + \mu \mathcal{A}(\mu) + \mu \mathcal{B}(\mu) K(V))^T V (I + \mu \mathcal{A}(\mu) + \mu \mathcal{B}(\mu) K(V))] + \E[\mu](Q + K(V)^T R K(V))$.
+\end{theorem}
+
+\begin{theorem}[IFAC 2017 Theorem 3 --- Infinite-horizon optimal regulator]
+\label{thm:ifac_thm_3}
+\lean{StochTimeScale.tendsto_of_loewner_mono_bdd, StochTimeScale.continuousAt_riccatiOp, StochTimeScale.stsdreSeq_zero_posSemidef_and_mono, StochTimeScale.theorem_3_ifac_riccati, StochTimeScale.finiteHorizonFeedbackCost_eq_sub_terminal, StochTimeScale.theorem_3_part4_optimal_cost}
+\uses{thm:ifac_bellman, thm:paper_thm_2}
+\leanok
+Under $\E[\mu] > 0$, $Q > 0$, $R > 0$, finite second moments, and a uniform
+quadratic-form upper bound on $V_0(N) = \mathcal{R}^N(0)$:
+(1) $V_0(N) \to V > 0$ exists;
+(2) $V = \mathcal{R}(V)$ solves ($\mu$-STSARE);
+(3) with $K = K(V)$ (with the corrected leading minus sign), the closed-loop
+system satisfies $\E[C(\mu)^T V C(\mu)] - V = -\E[\mu](Q + K^T R K) < 0$,
+yielding mean-square exponential stability; and
+(4) the infinite-horizon expected cost of $u^*(t_j) = K x(t_j)$ equals $x_0^T V x_0$.
+\end{theorem}
+
+\begin{proposition}[Linearly perturbed Riccati form and Section 5 example]
+\label{prop:ifac_perturbed_and_ex}
+\lean{StochTimeScale.riccatiOp_eq_linearlyPerturbed, StochTimeScale.ifac2017Q_posDef, StochTimeScale.ifac2017R_posDef}
+\uses{def:stsdre_riccati}
+\leanok
+$\mathcal{R}(V)$ equals the linearly perturbed Riccati form in terms of
+$\bar{A} = \E[\mu \mathcal{A}(\mu)]$, $\bar{B} = \E[\mu \mathcal{B}(\mu)]$, and
+$\Pi_1, \Pi_{12}, \Pi_2$ (with corrected $\E[\mu]$ weights and minus sign), and
+the Section~5 weight matrices $Q, R$ are positive definite.
+\end{proposition}

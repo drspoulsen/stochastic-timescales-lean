@@ -2,9 +2,12 @@ import StochTimeScale.Chapter2
 import StochTimeScale.Chapter3
 import StochTimeScale.Chapter3Matrix
 import StochTimeScale.Chapter3MatrixIdentities
+import StochTimeScale.Chapter4Riccati
+import StochTimeScale.Chapter4InfiniteHorizon
 import StochTimeScale.Chapter5
 import StochTimeScale.Curvature
 import StochTimeScale.Examples19MSS
+import StochTimeScale.IFAC2017
 import StochTimeScale.Lemma33
 import StochTimeScale.MatrixSpectral
 import StochTimeScale.ObserverControl

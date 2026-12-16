@@ -77,3 +77,19 @@ import StochTimeScale
 #print axioms StochTimeScale.paper_corollary_4
 #print axioms StochTimeScale.paper_corollary_4_exists
 #print axioms StochTimeScale.sampleHold_corollary_4
+
+-- Chapter 4 / IFAC 2017: Optimal Control on Stochastic Time Scales
+#print axioms StochTimeScale.riccatiRMat_posDef
+#print axioms StochTimeScale.riccati_bellman_completion_of_squares
+#print axioms StochTimeScale.riccatiOp_le_oneStepBellmanCost
+#print axioms StochTimeScale.riccatiOp_mono
+#print axioms StochTimeScale.riccatiOp_eq_closedLoop
+#print axioms StochTimeScale.tendsto_of_loewner_mono_bdd
+#print axioms StochTimeScale.continuousAt_riccatiOp
+#print axioms StochTimeScale.stsdreSeq_zero_posSemidef_and_mono
+#print axioms StochTimeScale.theorem_3_ifac_riccati
+#print axioms StochTimeScale.finiteHorizonFeedbackCost_eq_sub_terminal
+#print axioms StochTimeScale.theorem_3_part4_optimal_cost
+#print axioms StochTimeScale.riccatiOp_eq_linearlyPerturbed
+#print axioms StochTimeScale.ifac2017Q_posDef
+#print axioms StochTimeScale.ifac2017R_posDef
